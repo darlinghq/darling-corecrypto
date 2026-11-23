@@ -1129,7 +1129,6 @@ int ccec_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx
 		return -1;
 
 	const cc_size n = ccec_cp_n(cp);
-	const cc_size size = ccn_sizeof_n(n);
 
 	cc_unit* x = ccec_ctx_x(key);
 	cc_unit* y = ccec_ctx_y(key);
