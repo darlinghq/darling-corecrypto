@@ -1075,6 +1075,12 @@ int ccec_sign(ccec_full_ctx_t key, size_t digest_len, const uint8_t *digest,
 	if (!ok)
 		return -1;
 
+	// The encoding is made in place from the end of the buffer: check it fits first, so that a buffer
+	// that is too small is left as it was.
+	const size_t body_len = ccder_sizeof_integer(n, r) + ccder_sizeof_integer(n, s);
+	if (ccder_sizeof_tag(CCDER_CONSTRUCTED_SEQUENCE) + ccder_sizeof_len(body_len) + body_len > *sig_len)
+		return -1;
+
 	uint8_t *der_end = sig + *sig_len;
 	uint8_t *p = ccder_encode_integer(n, s, sig, der_end);
 	if (!p)
