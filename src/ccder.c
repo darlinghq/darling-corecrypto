@@ -132,6 +132,8 @@ size_t ccder_sizeof_uint64(uint64_t value) {
 
 uint8_t *ccder_encode_tag(ccder_tag tag, const uint8_t *der, uint8_t *der_end) {
 	size_t tag_len = ccder_sizeof_tag(tag);
+	if (der_end < der || (size_t)(der_end - der) < tag_len)
+		return NULL;
 	uint8_t* tag_start = der_end - tag_len;
 
 	tag_start[0] = ((uint8_t)(tag >> CCDER_TAG_MASK_SHIFT_BACK)) << 5;
@@ -157,6 +159,8 @@ uint8_t *ccder_encode_tag(ccder_tag tag, const uint8_t *der, uint8_t *der_end) {
 uint8_t* ccder_encode_len(size_t len, const uint8_t* der, uint8_t* der_end) {
 	// lol `len_len`
 	size_t len_len = ccder_sizeof_len(len);
+	if (der_end < der || (size_t)(der_end - der) < len_len)
+		return NULL;
 	uint8_t* len_start = der_end - len_len;
 
 	// we trust that `ccder_sizeof_len` knows what it's doing,
@@ -183,6 +187,9 @@ uint8_t* ccder_encode_len(size_t len, const uint8_t* der, uint8_t* der_end) {
 
 uint8_t *
 ccder_encode_tl(ccder_tag tag, size_t len, const uint8_t *der, uint8_t *der_end) {
+	// Both parts are written backwards from der_end: check the whole header fits before writing either.
+	if (der_end < der || (size_t)(der_end - der) < ccder_sizeof_tag(tag) + ccder_sizeof_len(len))
+		return NULL;
 	return ccder_encode_tag(tag, der, ccder_encode_len(len, der, der_end));
 }
 
@@ -205,6 +212,8 @@ uint8_t* ccder_encode_constructed_tl(ccder_tag tag, const uint8_t* body_end, con
 
 uint8_t *ccder_encode_oid(ccoid_t oid, const uint8_t *der, uint8_t *der_end) {
 	size_t oid_total_len = ccder_sizeof_oid(oid);
+	if (der_end < der || (size_t)(der_end - der) < oid_total_len)
+		return NULL;
 	uint8_t* oid_entire_start = der_end - oid_total_len;
 	memcpy(oid_entire_start, CCOID(oid), oid_total_len);
 	return oid_entire_start;
@@ -214,6 +223,9 @@ uint8_t *ccder_encode_implicit_integer(ccder_tag implicit_tag,
                                        cc_size n, const cc_unit *s,
                                        const uint8_t *der, uint8_t *der_end) {
 	size_t int_bytes = ccn_write_int_size(n, s);
+	// The body is written before the header, so the buffer must hold both before anything is written.
+	if (der_end < der || (size_t)(der_end - der) < ccder_sizeof_tag(implicit_tag) + ccder_sizeof_len(int_bytes) + int_bytes)
+		return NULL;
 	uint8_t* int_start = der_end - int_bytes;
 	ccn_write_int(n, s, int_bytes, int_start);
 	return ccder_encode_tl(implicit_tag, int_bytes, der, int_start);
@@ -222,6 +234,8 @@ uint8_t *ccder_encode_implicit_integer(ccder_tag implicit_tag,
 uint8_t *ccder_encode_integer(cc_size n, const cc_unit *s,
                               const uint8_t *der, uint8_t *der_end) {
 	size_t int_bytes = ccn_write_int_size(n, s);
+	if (der_end < der || (size_t)(der_end - der) < ccder_sizeof_tag(CCDER_INTEGER) + ccder_sizeof_len(int_bytes) + int_bytes)
+		return NULL;
 	uint8_t* int_start = der_end - int_bytes;
 	ccn_write_int(n, s, int_bytes, int_start);
 	return ccder_encode_tl(CCDER_INTEGER, int_bytes, der, int_start);
@@ -262,6 +276,8 @@ uint8_t *ccder_encode_implicit_octet_string(ccder_tag implicit_tag,
                                             const uint8_t *der,
                                             uint8_t *der_end) {
 	size_t str_bytes = ccn_write_uint_size(n, s);
+	if (der_end < der || (size_t)(der_end - der) < ccder_sizeof_tag(implicit_tag) + ccder_sizeof_len(str_bytes) + str_bytes)
+		return NULL;
 	uint8_t* str_start = der_end - str_bytes;
 	ccn_write_uint(n, s, str_bytes, str_start);
 	return ccder_encode_tl(implicit_tag, str_bytes, der, str_start);
@@ -270,6 +286,8 @@ uint8_t *ccder_encode_implicit_octet_string(ccder_tag implicit_tag,
 uint8_t *ccder_encode_octet_string(cc_size n, const cc_unit *s,
                                    const uint8_t *der, uint8_t *der_end) {
 	size_t str_bytes = ccn_write_uint_size(n, s);
+	if (der_end < der || (size_t)(der_end - der) < ccder_sizeof_tag(CCDER_OCTET_STRING) + ccder_sizeof_len(str_bytes) + str_bytes)
+		return NULL;
 	uint8_t* str_start = der_end - str_bytes;
 	ccn_write_uint(n, s, str_bytes, str_start);
 	return ccder_encode_tl(CCDER_OCTET_STRING, str_bytes, der, str_start);
@@ -279,11 +297,16 @@ uint8_t *ccder_encode_implicit_raw_octet_string(ccder_tag implicit_tag,
                                                 size_t s_size, const uint8_t *s,
                                                 const uint8_t *der,
                                                 uint8_t *der_end) {
+	// The body is written before the header: the buffer must hold both before anything is written.
+	if (der_end < der || (size_t)(der_end - der) < ccder_sizeof_tag(implicit_tag) + ccder_sizeof_len(s_size) + s_size)
+		return NULL;
 	return ccder_encode_tl(implicit_tag, s_size, der, ccder_encode_body(s_size, s, der, der_end));
 }
 
 uint8_t *ccder_encode_raw_octet_string(size_t s_size, const uint8_t *s,
                                        const uint8_t *der, uint8_t *der_end) {
+	if (der_end < der || (size_t)(der_end - der) < ccder_sizeof_tag(CCDER_OCTET_STRING) + ccder_sizeof_len(s_size) + s_size)
+		return NULL;
 	return ccder_encode_tl(CCDER_OCTET_STRING, s_size, der, ccder_encode_body(s_size, s, der, der_end));
 }
 
@@ -301,6 +324,8 @@ uint8_t *ccder_encode_eckey(size_t priv_size, const uint8_t *priv_key,
 uint8_t *
 ccder_encode_body(size_t size, const uint8_t* body,
                   const uint8_t *der, uint8_t *der_end) {
+	if (der_end < der || (size_t)(der_end - der) < size)
+		return NULL;
 	uint8_t* body_start = der_end - size;
 
 	memcpy(body_start, body, size);
