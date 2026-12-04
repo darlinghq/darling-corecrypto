@@ -7,14 +7,13 @@
 cc_size ccn_n(cc_size n, const cc_unit *s) {
     // Little-endian, so the leading 0 units go at the end.
 
-    // Hopefully constant time,
     cc_size last = 0;
     for (cc_size i = 0; i < n; i++) {
         if (s[i] != 0) {
-            last = i;
+            last = i + 1;
         }
     }
-    return last + 1;
+    return last;
 }
 
 /*
