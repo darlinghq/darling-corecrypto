@@ -1151,7 +1151,7 @@ int ccec_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx
 	{
 		cc_unit tmp_k[2 * n];
 
-		uint8_t tmp_zp_bytes[cczp_size(size)];
+		uint8_t tmp_zp_bytes[cczp_size(ccn_sizeof_n(n))];
 		memset(tmp_zp_bytes, 0, sizeof tmp_zp_bytes);
 		// casts necessary to shut some compiler warnings up
 		cczp_t tmp_zp = (cczp_t)(struct cczp*)tmp_zp_bytes;
