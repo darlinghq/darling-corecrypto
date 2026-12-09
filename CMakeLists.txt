@@ -56,7 +56,6 @@ set(corecrypto_sources
 		src/cchmac.c
 		src/ccpad.c
 		src/ccpbkdf2.c
-		src/ccrc4.c
 		src/ccansikdf.c
 		src/ccecies.c
 		src/ccrng_pbkdf2.c
@@ -95,7 +94,11 @@ if (DARLING)
 	)
 
 	set(DYLIB_INSTALL_NAME "/usr/lib/system/libcorecrypto.dylib")
-	add_circular(corecrypto FAT
+	# The ppc slice (opt-in, see cmake/darling_ppc.cmake) is built from the same sources: the code takes the byte order of the
+	# target from CC_BIG_ENDIAN and CC_LITTLE_ENDIAN (cc_config.h), and has no assembly for it
+	add_circular(corecrypto FAT PPC PPC_STRICT
+		PPC_SIBLINGS system_dyld compiler_rt system_kernel platform system_malloc system_c system_blocks system_pthread macho
+		PPC_LINK_OPTIONS -exported_symbols_list ${CMAKE_CURRENT_SOURCE_DIR}/scripts/exported-symbols.exp
 		SOURCES
 			${corecrypto_sources}
 		SIBLINGS
