@@ -69,3 +69,42 @@ CTEST(cczp, cczp_mod_prime)
 
 	ASSERT_CCN_UNIT(expected, actual, units);
 }
+
+static size_t bitlen_of(const unsigned char *be, size_t len, cc_size n)
+{
+	cczp_t zp;
+	cc_unit space[cczp_size(n)];
+	zp.u = space;
+	memset(space, 0, sizeof(space));
+	CCZP_N(zp) = n;
+	ccn_read_uint(n, CCZP_PRIME(zp), len, be);
+	return cczp_bitlen(zp);
+}
+
+CTEST(cczp, cczp_bitlen)
+{
+	// NIST P-256 prime
+	const unsigned char p256[] = {
+		0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x01,
+		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+		0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff,
+		0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+	};
+	ASSERT_EQUAL(256, bitlen_of(p256, sizeof(p256), ccn_nof_size(sizeof(p256))));
+
+	// 2^255 - 19: odd bit length spanning several units
+	unsigned char p25519[32];
+	memset(p25519, 0xff, sizeof(p25519));
+	p25519[0] = 0x7f;
+	p25519[31] = 0xed;
+	ASSERT_EQUAL(255, bitlen_of(p25519, sizeof(p25519), ccn_nof_size(sizeof(p25519))));
+
+	// small prime, with n larger than the units it uses
+	const unsigned char thirteen[] = { 0x0d };
+	ASSERT_EQUAL(4, bitlen_of(thirteen, sizeof(thirteen), 1));
+	ASSERT_EQUAL(4, bitlen_of(thirteen, sizeof(thirteen), 3));
+
+	// 2^61 - 1
+	const unsigned char m61[] = { 0x1f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
+	ASSERT_EQUAL(61, bitlen_of(m61, sizeof(m61), ccn_nof_size(sizeof(m61))));
+}

@@ -586,6 +586,7 @@ _ccz_write_radix_size
 _ccz_write_uint
 _ccz_write_uint_size
 _ccz_zero
+_cczp_bitlen
 _cczp_init
 _cczp_init_with_recip
 _cczp_n
