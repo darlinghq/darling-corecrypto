@@ -149,7 +149,7 @@ CC_CONST const cc_unit *cczp_prime(cczp_const_t zp)
 	return CCZP_CONST_SHORT_T_U(zp) + ccn_nof_size(sizeof(struct cczp));
 }
 
-CC_CONST size_t cczp_bitlen(cczp_const_t zp)
+size_t cczp_bitlen(cczp_const_t zp)
 {
 	return ccn_bitlen(cczp_n(zp), cczp_prime(zp));
 }
