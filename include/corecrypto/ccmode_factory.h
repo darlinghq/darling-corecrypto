@@ -13,6 +13,7 @@
 
 #include <corecrypto/ccn.h>  /* TODO: Remove dependency on this header. */
 #include <corecrypto/ccmode_impl.h>
+#include <pthread.h>
 
 /* Function and macros defined in this file are only to be used 
  within corecrypto files.
@@ -32,11 +33,15 @@ const struct ccmode_cbc *cc##_cipher_##_cbc_##_dir_##_mode(void)                
 /* For CTR, only one direction, underlying ecb is always encrypt */
 #define CCMODE_CTR_FACTORY(_cipher_)                                            \
 static struct ccmode_ctr ctr_##_cipher_;                                        \
+static pthread_once_t ctr_once_##_cipher_ = PTHREAD_ONCE_INIT;                  \
+static void ctr_init_##_cipher_(void)                                           \
+{                                                                              \
+    ccmode_factory_ctr_crypt(&ctr_##_cipher_, cc##_cipher_##_ecb_encrypt_mode()); \
+}                                                                              \
                                                                                 \
 const struct ccmode_ctr *cc##_cipher_##_ctr_crypt_mode(void)                    \
 {                                                                               \
-    const struct ccmode_ecb *ecb=cc##_cipher_##_ecb_encrypt_mode();             \
-    ccmode_factory_ctr_crypt(&ctr_##_cipher_, ecb);                             \
+    pthread_once(&ctr_once_##_cipher_, ctr_init_##_cipher_);                     \
     return &ctr_##_cipher_;                                                     \
 }
 
@@ -258,14 +263,16 @@ int ccmode_ctr_setctr(const struct ccmode_ctr *ctr, ccctr_ctx *ctx, const void* 
 struct _ccmode_ctr_key {
     const struct ccmode_ecb *ecb;
     size_t pad_len;
-    cc_unit u[];
+    ccecb_ctx storage[];
 };
 
-/* Use this to statically initialize a ccmode_ctr object for decryption. */
+#define CCMODE_CTR_BLOCK_STORAGE(ECB) cc_ctx_n(ccecb_ctx, (ECB)->block_size)
+
+/* The context contains the counter, current keystream block, and ECB key. */
 #define CCMODE_FACTORY_CTR_CRYPT(ECB_ENCRYPT) { \
-.size = ccn_sizeof_size(sizeof(struct _ccmode_ctr_key)) + 2 * ccn_sizeof_size((ECB_ENCRYPT)->block_size) + ccn_sizeof_size((ECB_ENCRYPT)->size), \
+.size = sizeof(struct _ccmode_ctr_key) + 2 * sizeof(ccecb_ctx) * CCMODE_CTR_BLOCK_STORAGE(ECB_ENCRYPT) + (ECB_ENCRYPT)->size, \
 .block_size = 1, \
-.ecb_block_size = 1, \
+.ecb_block_size = (ECB_ENCRYPT)->block_size, \
 .init = ccmode_ctr_init, \
 .ctr = ccmode_ctr_crypt, \
 .setctr = ccmode_ctr_setctr, \

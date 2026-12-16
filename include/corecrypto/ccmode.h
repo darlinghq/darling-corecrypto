@@ -223,9 +223,7 @@ CC_INLINE int cccfb8_one_shot(const struct ccmode_cfb8 *mode,
 #define ccctr_ctx_decl(_size_, _name_) cc_ctx_decl(ccctr_ctx, _size_, _name_)
 #define ccctr_ctx_clear(_size_, _name_) cc_clear(_size_, _name_)
 
-/* This is Integer Counter Mode: The IV is the initial value of the counter
- that is incremented by 1 for each new block. Use the mode flags to select
- if the IV/Counter is stored in big or little endian. */
+/* Integer Counter Mode uses the IV as the initial counter. */
 
 CC_INLINE size_t ccctr_context_size(const struct ccmode_ctr *mode)
 {
@@ -256,7 +254,8 @@ CC_INLINE int ccctr_one_shot(const struct ccmode_ctr *mode,
     int rc;
 	ccctr_ctx_decl(mode->size, ctx);
 	rc = mode->init(mode, ctx, key_len, key, iv);
-	mode->ctr(ctx, nbytes, in, out);
+	if (rc == 0)
+		rc = mode->ctr(ctx, nbytes, in, out);
 	ccctr_ctx_clear(mode->size, ctx);
     return rc;
 }
