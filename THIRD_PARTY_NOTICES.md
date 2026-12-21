@@ -31,6 +31,17 @@ from so that the provenance is reviewable in one place.
 - **Copyright:** Copyright (c) 2015, Google Inc.
 - **Licence:** ISC. The full notices are retained at the top of both files.
 
+## ChaCha20 and Poly1305 primitives (`vendor/libressl-2.8.3/`)
+
+- **Source:** LibreSSL 2.8.3, as carried by the `darling-libressl` repository.
+- **Files:** `crypto/chacha/chacha-merged.c` (D. J. Bernstein, chacha-merged.c
+  version 20080118) and `crypto/poly1305/poly1305-donna.c` (Andrew Moon,
+  poly1305-donna).
+- **Licence:** both are public domain.
+- **Modifications:** none; both files are unmodified. They are `#include`d by
+  `src/ccchacha20poly1305.c`. `vendor/libressl-2.8.3/README.md` has the exact
+  commits, the per-file SHA-256 hashes and the update recipe.
+
 ## Test vectors (`tests/standalone/*_vectors.h`)
 
 - **FIPS 203 / FIPS 204 vectors:** [post-quantum-cryptography/KAT](https://github.com/post-quantum-cryptography/KAT).
