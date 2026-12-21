@@ -117,6 +117,9 @@ CC_CONST CC_INLINE const cc_unit *cczp_recip(cczp_const_t zp)
 
 CC_CONST const cc_unit *cczp_prime(cczp_const_t zp);
 
+/* bit length of the modulus: ccn_bitlen(cczp_n(zp), cczp_prime(zp)) */
+CC_PURE CC_NONNULL_ALL size_t cczp_bitlen(cczp_const_t zp);
+
 CC_CONST CC_INLINE ccmod_prime_f *cczp_mod_prime(cczp_const_t zp)
 {
 	return CCZP_CONST_T_ZP(zp)->mod_prime;
