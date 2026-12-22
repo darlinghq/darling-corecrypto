@@ -1217,6 +1217,11 @@ int ccecdh_compute_shared_secret(ccec_full_ctx_t private_key, ccec_pub_ctx_t pub
 	// TODO: check that both keys are using the same curve
 	//ccec_const_cp_t priv_curve = ccec_ctx_cp(public_key);
 
+	// The secret is the x coordinate at field size, leading zeros included (RFC 8422 5.10).
+	const size_t secret_len = ccec_cp_prime_size(pub_curve);
+	if (*computed_shared_secret_len < secret_len)
+		return -1;
+
 	const cc_size n = ccec_ctx_n(public_key);
 	const cc_size size = ccn_sizeof_n(n);
 
@@ -1260,9 +1265,9 @@ int ccecdh_compute_shared_secret(ccec_full_ctx_t private_key, ccec_pub_ctx_t pub
 
 	memset(computed_shared_secret, 0, *computed_shared_secret_len);
 
-	*computed_shared_secret_len = ccn_write_uint_size(n, final_x);
+	*computed_shared_secret_len = secret_len;
 
-	ccn_write_uint_padded(n, final_x, *computed_shared_secret_len, computed_shared_secret);
+	ccn_write_uint_padded(n, final_x, secret_len, computed_shared_secret);
 
 	return 0;
 };
