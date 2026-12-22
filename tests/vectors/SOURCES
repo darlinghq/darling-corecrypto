@@ -26,6 +26,18 @@ cavp/SHA3_{224,256,384,512}ShortMsg.rsp
     0e15aa35474c85084a0a1682c28ae9d4ebde61daa130ea0b408f51a1e9ec3150  SHA3_384ShortMsg.rsp
     f73a39d8091d58c9225cfad8e6d8cfa3e8d67532c7029bf376baef0d0d86d5b6  SHA3_512ShortMsg.rsp
 
+cavp/SigVer15_186-3_mod1024.rsp, cavp/SigVerPSS_186-3_mod1024.rsp
+  NIST CAVP FIPS 186-3 RSA signature verification vectors, used by
+  tests/standalone/rsa_verify_vectors.c. Each file is the header and the
+  "mod = 1024" section of the original; the 2048 and 3072 sections are left
+  out for size.
+  Source: https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/dss/186-3rsatestvectors.zip
+  Archive SHA-256: 8405aeb3572a4f98ed4b1a3ccb3f2f49e725462dd28ec4759d6a15d88855d19c
+  License: work of the U.S. Government (NIST), as above.
+  SHA-256:
+    29dab36d92689bd6246c76d137999456f9578fa96b2c86858ce33e81aafae8f4  SigVer15_186-3_mod1024.rsp
+    78b024451f54af5e968f88e9c9febcdedbae7563c4e353891257b76e1409d099  SigVerPSS_186-3_mod1024.rsp
+
 wycheproof/*.json
   Project Wycheproof, EcdsaVerify test vectors (DER signatures).
   Source: https://github.com/C2SP/wycheproof, testvectors_v1/,

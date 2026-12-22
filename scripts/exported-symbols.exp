@@ -456,8 +456,10 @@ _ccrsa_sign_pkcs1v15
 _ccrsa_sign_pss
 #_ccrsa_sign_pss_blinded
 _ccrsa_verify_pkcs1v15
+_ccrsa_verify_pkcs1v15_digest
 #_ccrsa_verify_pkcs1v15_allowshortsigs
 _ccrsa_verify_pss
+_ccrsa_verify_pss_digest
 #_ccscrypt
 #_ccscrypt_storage_size
 _ccsha1_di

@@ -2,6 +2,7 @@
 #define _CCRSA_H_
 
 #include <corecrypto/cc.h>
+#include <corecrypto/cc_fault_canary.h>
 #include <corecrypto/ccdigest.h>
 #include <corecrypto/ccrng.h>
 #include <corecrypto/cczp.h>
@@ -214,5 +215,15 @@ int ccrsa_make_pub(ccrsa_pub_ctx_t key, size_t expLen, const void* exp, size_t m
 
 int ccrsa_sign_pss(ccrsa_full_ctx_t key, const struct ccdigest_info* di1, const struct ccdigest_info* di2, size_t saltLen, struct ccrng_state* rng, size_t hashLen, const void* hash, size_t* signedDataLen, void* signedData);
 int ccrsa_verify_pss(ccrsa_pub_ctx_t key, const struct ccdigest_info* di1, const struct ccdigest_info* di2, size_t hashLen, const void* hash, size_t signedDataLen, const void* signedData, size_t saltLen, bool* valid);
+
+int ccrsa_verify_pkcs1v15_digest(ccrsa_pub_ctx_t key, const uint8_t *oid,
+                                 size_t digest_len, const uint8_t *digest,
+                                 size_t sig_len, const uint8_t *sig,
+                                 cc_fault_canary_t fault_canary_out);
+int ccrsa_verify_pss_digest(ccrsa_pub_ctx_t key, const struct ccdigest_info *di,
+                            const struct ccdigest_info *mgf_di,
+                            size_t digest_len, const uint8_t *digest,
+                            size_t sig_len, const uint8_t *sig, size_t salt_len,
+                            cc_fault_canary_t fault_canary_out);
 
 #endif

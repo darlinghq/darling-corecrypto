@@ -71,3 +71,16 @@ endif()
 
 file(GLOB SHA3_VECTORS ${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SHA3_*ShortMsg.rsp)
 add_test(NAME sha3_vectors COMMAND test_sha3 ${SHA3_VECTORS})
+
+# RSA signature verification KATs against the NIST CAVP vectors.
+if (DARLING)
+	add_darling_executable(test_rsa_verify standalone/rsa_verify_vectors.c)
+	install(TARGETS test_rsa_verify DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_rsa_verify standalone/rsa_verify_vectors.c)
+	target_link_libraries(test_rsa_verify PRIVATE corecrypto)
+endif()
+
+add_test(NAME rsa_verify_vectors COMMAND test_rsa_verify
+	${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SigVer15_186-3_mod1024.rsp
+	${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SigVerPSS_186-3_mod1024.rsp)

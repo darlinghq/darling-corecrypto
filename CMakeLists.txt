@@ -46,6 +46,7 @@ set(corecrypto_sources
 		src/ccmode.c
 		src/ccdes.c
 		src/ccrsa_priv.c
+		src/ccrsa_verify.c
 		src/cccast.c
 		src/ccrc2.c
 		src/ccblowfish.c
