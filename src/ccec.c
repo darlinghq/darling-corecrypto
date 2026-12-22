@@ -1214,8 +1214,9 @@ int ccec_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx
 int ccecdh_compute_shared_secret(ccec_full_ctx_t private_key, ccec_pub_ctx_t public_key, size_t* computed_shared_secret_len, uint8_t* computed_shared_secret, struct ccrng_state* masking_rng) {
 	ccec_const_cp_t pub_curve = ccec_ctx_cp(public_key);
 
-	// TODO: check that both keys are using the same curve
-	//ccec_const_cp_t priv_curve = ccec_ctx_cp(public_key);
+	// SP 800-56A: both keys of an exchange use the same domain parameters.
+	if (CCEC_CONST_CP_T_ZP(ccec_ctx_cp(private_key)) != CCEC_CONST_CP_T_ZP(pub_curve))
+		return CCERR_PARAMETER;
 
 	const cc_size n = ccec_ctx_n(public_key);
 	const cc_size size = ccn_sizeof_n(n);
