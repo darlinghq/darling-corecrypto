@@ -12,7 +12,7 @@
 
 static int checks, failures;
 // cases that only some signatures allow; the odd_moduli files must reach them
-static int above_modulus, leading_byte;
+static int above_modulus, leading_byte, zero_led;
 
 static void check(int ok, const char *what, int line)
 {
@@ -139,6 +139,23 @@ static void test_above_modulus(ccrsa_pub_ctx_t key, int pss, const struct ccdige
 	check(verify(key, pss, di, digest, sum, len, salt_len, canary) != 0, "s not below n", line);
 }
 
+// the value of s is unchanged, but the signature is no longer k octets long
+static void test_lengths(ccrsa_pub_ctx_t key, int pss, const struct ccdigest_info *di,
+		const unsigned char *digest, const unsigned char *sig, size_t len, size_t salt_len, int line)
+{
+	unsigned char longer[513], zeros[512] = { 0 };
+	cc_fault_canary_t canary;
+
+	longer[0] = 0;
+	memcpy(longer + 1, sig, len);
+	check(verify(key, pss, di, digest, longer, len + 1, salt_len, canary) != 0, "added leading zero", line);
+	check(verify(key, pss, di, digest, zeros, len, salt_len, canary) != 0, "s = 0", line);
+	if (sig[0] != 0)
+		return;
+	zero_led++;
+	check(verify(key, pss, di, digest, sig + 1, len - 1, salt_len, canary) != 0, "stripped leading zero", line);
+}
+
 static void test_pss_limits(ccrsa_pub_ctx_t key, ccrsa_pub_ctx_t signer,
 		const struct ccdigest_info *di, const unsigned char *digest,
 		const unsigned char *sig, size_t len, size_t salt_len, int line)
@@ -176,7 +193,7 @@ static void test_file(const char *path)
 	const int pss = strstr(path, "PSS") != NULL;
 	FILE *f = fopen(path, "r");
 
-	above_modulus = leading_byte = 0;
+	above_modulus = leading_byte = zero_led = 0;
 
 	if (f == NULL) {
 		perror(path);
@@ -221,6 +238,7 @@ static void test_file(const char *path)
 				digest[0] ^= 1;
 				check(verify(key, pss, di, digest, sig, sig_len, salt_len, canary) != 0, "altered digest", number);
 				digest[0] ^= 1;
+				test_lengths(key, pss, di, digest, sig, sig_len, salt_len, number);
 				test_above_modulus(key, pss, di, digest, sig, sig_len, salt_len, number);
 				if (pss) {
 					ccrsa_pub_ctx *signer = make_key(n, n_len, d, d_len);
@@ -238,6 +256,7 @@ static void test_file(const char *path)
 	if (strstr(path, "odd_moduli") != NULL) {
 		check(above_modulus > 0, "a signature above the modulus was tried", 0);
 		check(!pss || leading_byte > 0, "a set leading octet was tried", 0);
+		check(zero_led > 0, "a signature starting with a zero was tried", 0);
 	}
 }
 
