@@ -91,6 +91,31 @@ static void test_ccn(void)
 	CHECK(ccn_trailing_zeros(N, s) == N * CCN_UNIT_BITS);
 }
 
+static void test_sub1(void)
+{
+	enum { N = 4 };
+	cc_unit s[N], r[N];
+
+	for (int i = 0; i < 400; i++) {
+		// a few zero low units make the borrow travel
+		const cc_unit v = (cc_unit)next();
+		for (int j = 0; j < N; j++)
+			s[j] = j < i % (N + 1) ? 0 : (cc_unit)next();
+
+		for (cc_size n = 0; n <= N; n++) {
+			cc_dunit borrow = v;
+			cc_unit want[N];
+			for (cc_size j = 0; j < n; j++) {
+				const cc_dunit t = (cc_dunit)s[j] - borrow;
+				want[j] = (cc_unit)t;
+				borrow = (t >> CCN_UNIT_BITS) != 0;
+			}
+			CHECK(ccn_sub1(n, r, s, v) == (cc_unit)borrow);
+			CHECK(memcmp(r, want, n * sizeof(cc_unit)) == 0);
+		}
+	}
+}
+
 static void encrypt(const unsigned char *key, const unsigned char *in, unsigned char *out)
 {
 	const struct ccmode_ecb *ecb = ccdes_ecb_encrypt_mode();
@@ -169,6 +194,7 @@ int main(void)
 	for (int i = 0; i < 200; i++)
 		test_one_unit_modulus((cc_unit)(next() >> (next() % 62)) | 3);
 	test_ccn();
+	test_sub1();
 	test_des_weak_keys();
 	printf("%d checks, %d failures\n", checks, failures);
 	return failures != 0;

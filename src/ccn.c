@@ -164,8 +164,13 @@ cc_unit ccn_abs(cc_size n, cc_unit *r, const cc_unit *s, const cc_unit *t) {
 }
 
 cc_unit ccn_sub1(cc_size n, cc_unit *r, const cc_unit *s, cc_unit v) {
-  ccn_add1(n, r, s, -1 * v);
-  return n < 1 || ((n == 1) && s[0] < v);
+  cc_unit borrow = v;
+  for (cc_size i = 0; i < n; ++i) {
+    const cc_unit digit = s[i];
+    r[i] = digit - borrow;
+    borrow = digit < borrow;
+  }
+  return borrow;
 }
 
 /*
