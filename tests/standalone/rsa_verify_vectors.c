@@ -1,7 +1,7 @@
 /*
  * ccrsa_verify_pkcs1v15_digest and ccrsa_verify_pss_digest against the NIST
- * CAVP FIPS 186-3 SigVer15 and SigVerPSS vectors (see tests/vectors/SOURCES),
- * passed as arguments.
+ * CAVP FIPS 186-3 SigVer15 and SigVerPSS vectors and against signatures for
+ * moduli of odd bit lengths (see tests/vectors/SOURCES), passed as arguments.
  */
 #include <corecrypto/ccrsa.h>
 #include <corecrypto/ccsha1.h>
@@ -11,6 +11,8 @@
 #include <string.h>
 
 static int checks, failures;
+// cases that only some signatures allow; the odd_moduli files must reach them
+static int above_modulus, leading_byte;
 
 static void check(int ok, const char *what, int line)
 {
@@ -117,15 +119,64 @@ static void test_broken_encodings(ccrsa_pub_ctx_t key, ccrsa_pub_ctx_t signer,
 	}
 }
 
+// s + n is congruent to s, so only the range check of RSAVP1 can reject it
+static void test_above_modulus(ccrsa_pub_ctx_t key, int pss, const struct ccdigest_info *di,
+		const unsigned char *digest, const unsigned char *sig, size_t len, size_t salt_len, int line)
+{
+	unsigned char n[512], sum[512];
+	unsigned carry = 0;
+	cc_fault_canary_t canary;
+
+	ccn_write_uint(ccrsa_ctx_n(key), ccrsa_ctx_m(key), len, n);
+	for (size_t i = len; i-- > 0;) {
+		carry += (unsigned)sig[i] + n[i];
+		sum[i] = (unsigned char)carry;
+		carry >>= 8;
+	}
+	if (carry != 0)
+		return;
+	above_modulus++;
+	check(verify(key, pss, di, digest, sum, len, salt_len, canary) != 0, "s not below n", line);
+}
+
+static void test_pss_limits(ccrsa_pub_ctx_t key, ccrsa_pub_ctx_t signer,
+		const struct ccdigest_info *di, const unsigned char *digest,
+		const unsigned char *sig, size_t len, size_t salt_len, int line)
+{
+	const size_t mod_bits = ccn_bitlen(ccrsa_ctx_n(key), ccrsa_ctx_m(key));
+	const size_t em_len = (mod_bits + 6) / 8;
+	unsigned char em[512], n[512], forged[512];
+	cc_fault_canary_t canary;
+
+	check(ccrsa_verify_pss_digest(key, di, di, di->output_size - 1, digest, len, sig,
+			salt_len, canary) == CCERR_PARAMETER, "digest length", line);
+	check(verify(key, 1, di, digest, sig, len, em_len - di->output_size - 1, canary) != 0,
+			"salt longer than the encoding", line);
+
+	// modBits = 1 mod 8: the octet in front of EM has to be zero
+	if (mod_bits % 8 != 1)
+		return;
+	rsa_op(key, em, sig, len);
+	em[0] = 1;
+	ccn_write_uint(ccrsa_ctx_n(key), ccrsa_ctx_m(key), len, n);
+	if (memcmp(em, n, len) >= 0)
+		return;
+	leading_byte++;
+	rsa_op(signer, forged, em, len);
+	check(verify(key, 1, di, digest, forged, len, salt_len, canary) != 0, "leading octet", line);
+}
+
 static void test_file(const char *path)
 {
 	static char line[1 << 13];
-	static unsigned char n[512], e[512], d[512], msg[1024], sig[512], salt[128];
+	static unsigned char n[512], e[512], d[512], msg[1024], sig[512], salt[512];
 	size_t n_len = 0, e_len = 0, d_len = 0, msg_len = 0, sig_len = 0, salt_len = 0;
 	const struct ccdigest_info *di = NULL;
 	int number = 0, vectors = 0;
 	const int pss = strstr(path, "PSS") != NULL;
 	FILE *f = fopen(path, "r");
+
+	above_modulus = leading_byte = 0;
 
 	if (f == NULL) {
 		perror(path);
@@ -170,9 +221,11 @@ static void test_file(const char *path)
 				digest[0] ^= 1;
 				check(verify(key, pss, di, digest, sig, sig_len, salt_len, canary) != 0, "altered digest", number);
 				digest[0] ^= 1;
+				test_above_modulus(key, pss, di, digest, sig, sig_len, salt_len, number);
 				if (pss) {
 					ccrsa_pub_ctx *signer = make_key(n, n_len, d, d_len);
 					test_broken_encodings(key, (ccrsa_pub_ctx_t)signer, di, digest, sig, sig_len, salt_len, number);
+					test_pss_limits(key, (ccrsa_pub_ctx_t)signer, di, digest, sig, sig_len, salt_len, number);
 					free(signer);
 				}
 			}
@@ -182,6 +235,10 @@ static void test_file(const char *path)
 	}
 	fclose(f);
 	check(vectors > 0, "vectors read", 0);
+	if (strstr(path, "odd_moduli") != NULL) {
+		check(above_modulus > 0, "a signature above the modulus was tried", 0);
+		check(!pss || leading_byte > 0, "a set leading octet was tried", 0);
+	}
 }
 
 int main(int argc, char **argv)

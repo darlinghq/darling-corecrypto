@@ -83,4 +83,6 @@ endif()
 
 add_test(NAME rsa_verify_vectors COMMAND test_rsa_verify
 	${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SigVer15_186-3_mod1024.rsp
-	${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SigVerPSS_186-3_mod1024.rsp)
+	${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SigVerPSS_186-3_mod1024.rsp
+	${CMAKE_CURRENT_SOURCE_DIR}/vectors/openssl/SigVer15_odd_moduli.rsp
+	${CMAKE_CURRENT_SOURCE_DIR}/vectors/openssl/SigVerPSS_odd_moduli.rsp)

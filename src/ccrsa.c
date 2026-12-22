@@ -162,24 +162,18 @@ int ccrsa_verify_pkcs1v15(ccrsa_pub_ctx_t key, const uint8_t* oid, size_t digest
 	cc_unit* exponent = ccrsa_ctx_e(key);
 
 	// mod_size is how many units are allocated for the modulus
-	// mod_len is how many bytes (*bytes*, not units) are in use
+	// mod_len is k of RFC 8017, the length of the modulus in octets
 	cc_size mod_used_bits = ccn_bitlen(mod_size, modulus);
-	cc_size mod_len = ccn_sizeof(mod_used_bits);
+	cc_size mod_len = (mod_used_bits + 7) / 8;
 	cc_size mod_byte_size = ccn_sizeof_n(mod_size);
 
-	cc_size sig_bits = ccn_bitsof_size(sig_len);
-
-	// number of bits in signature should equal the number of bits in modulus
-	if (sig_bits != mod_used_bits) {
+	// RFC 8017 section 8.2.2 step 1: the signature is k octets long
+	if (sig_len != mod_len) {
 		#if DEBUG
-			printf("%s: sig_bits (%zu) != mod_bits (%zu)\n", __PRETTY_FUNCTION__, sig_bits, mod_used_bits);
+			printf("%s: sig_len (%zu) != k (%zu)\n", __PRETTY_FUNCTION__, sig_len, (size_t)mod_len);
 		#endif
 		goto fail;
 	}
-
-	// Compute big uint representation of signature
-	cc_size sig_units = ccn_nof_size(sig_len);
-	cc_size sig_bytes = ccn_sizeof_n(sig_units);
 
 	// we allocate according to the size of the modulus
 	// because the `n` that will be used in the `cczp_power` function
@@ -187,7 +181,7 @@ int ccrsa_verify_pkcs1v15(ccrsa_pub_ctx_t key, const uint8_t* oid, size_t digest
 	// we have the same number of units allocated, 
 	s = __builtin_alloca(mod_byte_size);
 	memset(s, 0, mod_byte_size);
-	if (ccn_read_uint(sig_units, s, sig_len, sig)) {
+	if (ccn_read_uint(mod_size, s, sig_len, sig)) {
 		#if DEBUG
 			printf("%s: failed to read signature\n", __PRETTY_FUNCTION__);
 		#endif
@@ -195,7 +189,7 @@ int ccrsa_verify_pkcs1v15(ccrsa_pub_ctx_t key, const uint8_t* oid, size_t digest
 	}
 
 	// Verify that s is in the range of `0` and `modulus - 1`
-	if (ccn_cmp(sig_units, s, modulus) >= 0 || ccn_bitlen(sig_units, s) == 0) {
+	if (ccn_cmp(mod_size, s, modulus) >= 0 || ccn_bitlen(mod_size, s) == 0) {
 		#if DEBUG
 			printf("%s: s not in range of [0, modulus)\n", __PRETTY_FUNCTION__);
 		#endif
@@ -208,22 +202,21 @@ int ccrsa_verify_pkcs1v15(ccrsa_pub_ctx_t key, const uint8_t* oid, size_t digest
 	cczp_power(zp, m, s, exponent);
 
 	// convert `m` into an octet stream in `em`
-	em = __builtin_alloca(sig_bytes);
-	memset(em, 0, sig_bytes);
-	ccn_write_uint(sig_units, m, sig_bytes, em);
+	em = __builtin_alloca(mod_len);
+	ccn_write_uint(mod_size, m, mod_len, em);
 
 	// encode the digest into an EMSA-PKCS#1 v1.5 encoded message
 	// to compare with `em`
-	em_prime = __builtin_alloca(sig_bytes);
-	memset(em_prime, 0, sig_bytes);
-	if (ccrsa_emsa_pkcs1v15_encode(sig_bytes, em_prime, digest_len, digest, oid)) {
+	em_prime = __builtin_alloca(mod_len);
+	memset(em_prime, 0, mod_len);
+	if (ccrsa_emsa_pkcs1v15_encode(mod_len, em_prime, digest_len, digest, oid)) {
 		#if DEBUG
 			printf("%s: failed to encode with EMSA-PKCS#1 v1.5\n", __PRETTY_FUNCTION__);
 		#endif
 		goto fail;
 	}
 
-	*valid = !memcmp(em, em_prime, sig_bytes);
+	*valid = !memcmp(em, em_prime, mod_len);
 	if (!*valid) {
 		#if DEBUG
 			printf("%s: em != em_prime\n", __PRETTY_FUNCTION__);

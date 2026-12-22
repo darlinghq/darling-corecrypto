@@ -38,6 +38,12 @@ cavp/SigVer15_186-3_mod1024.rsp, cavp/SigVerPSS_186-3_mod1024.rsp
     29dab36d92689bd6246c76d137999456f9578fa96b2c86858ce33e81aafae8f4  SigVer15_186-3_mod1024.rsp
     78b024451f54af5e968f88e9c9febcdedbae7563c4e353891257b76e1409d099  SigVerPSS_186-3_mod1024.rsp
 
+openssl/SigVer15_odd_moduli.rsp, openssl/SigVerPSS_odd_moduli.rsp
+  RSA signatures for moduli of 1023, 1025, 1032, 2047 and 2049 bits in the
+  CAVP layout, with SHA-256, made with the OpenSSL command line tool and
+  throwaway keys for tests/standalone/rsa_verify_vectors.c. SaltVal only
+  gives the salt length.
+
 wycheproof/*.json
   Project Wycheproof, EcdsaVerify test vectors (DER signatures).
   Source: https://github.com/C2SP/wycheproof, testvectors_v1/,
