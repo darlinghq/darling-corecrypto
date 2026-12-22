@@ -82,7 +82,7 @@ typedef uint32_t UINT4;
 #define H(x, y, z) ((x) ^ (y) ^ (z))
 #define I(x, y, z) ((y) ^ ((x) | (~z)))
 
-static void md4_compress(ccdigest_state_t state, unsigned long nblocks, const void *in)
+static void md4_compress(ccdigest_state_t state, size_t nblocks, const void *in)
 {
     uint32_t x[16];
 	uint32_t a, b, c, d;
