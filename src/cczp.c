@@ -1,4 +1,5 @@
 #include <corecrypto/cczp.h>
+#include <corecrypto/cc_error.h>
 #include <corecrypto/private/dbn.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,6 +40,11 @@ int cczp_init(cczp_t zp) {
 
 	const cc_unit* prime = cczp_prime(zp);
 	cc_size n = ccn_n(cczp_n(zp), prime);
+
+	// Barrett reduction (HAC 14.42) keeps floor(b^2n / m) in n + 1 units, b being
+	// the unit base. It does not fit for m = b^(n-1), one included, and zero has none.
+	if (n == 0 || (prime[n - 1] == 1 && ccn_n(n - 1, prime) == 0))
+		return CCERR_PARAMETER;
 
 	ccn_make_recip(n, CCZP_RECIP(zp), prime);
 	return 0;
