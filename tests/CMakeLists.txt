@@ -86,3 +86,14 @@ add_test(NAME rsa_verify_vectors COMMAND test_rsa_verify
 	${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SigVerPSS_186-3_mod1024.rsp
 	${CMAKE_CURRENT_SOURCE_DIR}/vectors/openssl/SigVer15_odd_moduli.rsp
 	${CMAKE_CURRENT_SOURCE_DIR}/vectors/openssl/SigVerPSS_odd_moduli.rsp)
+
+# One-unit moduli, single-unit ccn operations and the DES weak key list.
+if (DARLING)
+	add_darling_executable(test_ccn_des standalone/ccn_des_checks.c)
+	install(TARGETS test_ccn_des DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_ccn_des standalone/ccn_des_checks.c)
+	target_link_libraries(test_ccn_des PRIVATE corecrypto)
+endif()
+
+add_test(NAME ccn_des_checks COMMAND test_ccn_des)
