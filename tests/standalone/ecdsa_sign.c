@@ -6,11 +6,8 @@
  * that leaves the buffer alone: every buffer length is tried against an exactly sized heap block.
  * P-256 and P-384.
  *
- * Build and run from the repository root (on an aarch64 host add -D__arm64__ so cc_unit is 64-bit):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ecdsa_sign.c \
- *     -o /tmp/ecdsa_sign && /tmp/ecdsa_sign
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ecdsa_sign
  */
 #include <corecrypto/ccec.h>
 #include <corecrypto/ccrng.h>

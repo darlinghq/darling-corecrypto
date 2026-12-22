@@ -10,12 +10,8 @@
  * P-256 and P-384 also use fresh OpenSSL signatures (openssl ecparam -genkey,
  * openssl dgst -sha256 -sign, checked against the public key with openssl).
  *
- * Build and run from the repository root (on an aarch64 host add -D__arm64__ so
- * cc_unit is 64-bit):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ecdsa_verify_reject.c \
- *     -o /tmp/ecdsa_verify_reject && /tmp/ecdsa_verify_reject
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ecdsa_verify_reject
  */
 #include <corecrypto/ccec.h>
 #include <corecrypto/private/ccec_extra.h>

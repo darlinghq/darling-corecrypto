@@ -10,12 +10,8 @@
  * m*m and one with the low k + 1 units tiny (forces the borrow in HAC 14.42 step 3).
  * A hang is a failure: the test arms a 60 s alarm.
  *
- * Needs 64-bit cc_unit. Build and run from the repository root (on an aarch64 host
- * add -D__arm64__):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/cczp_mod_recip.c \
- *     -o /tmp/cczp_mod_recip && /tmp/cczp_mod_recip
+ * Needs 64-bit cc_unit. Build and run from the repository root:
+ *   tests/standalone/build.sh cczp_mod_recip
  */
 #include <corecrypto/ccec.h>
 #include <corecrypto/cczp.h>
