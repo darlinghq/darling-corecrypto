@@ -59,3 +59,15 @@ else()
 endif()
 
 add_test(NAME fips202_vectors COMMAND test_fips202)
+
+# SHA-3 digest and HMAC KATs against the NIST CAVP vectors.
+if (DARLING)
+	add_darling_executable(test_sha3 standalone/sha3_vectors.c)
+	install(TARGETS test_sha3 DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_sha3 standalone/sha3_vectors.c)
+	target_link_libraries(test_sha3 PRIVATE corecrypto)
+endif()
+
+file(GLOB SHA3_VECTORS ${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SHA3_*ShortMsg.rsp)
+add_test(NAME sha3_vectors COMMAND test_sha3 ${SHA3_VECTORS})

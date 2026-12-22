@@ -470,6 +470,10 @@ _ccsha224_ltc_di
 _ccsha256_di
 _ccsha256_ltc_di
 #_ccsha256_vng_intel_SupplementalSSE3_di
+_ccsha3_224_di
+_ccsha3_256_di
+_ccsha3_384_di
+_ccsha3_512_di
 _ccsha384_di
 _ccsha384_ltc_di
 _ccsha512_di

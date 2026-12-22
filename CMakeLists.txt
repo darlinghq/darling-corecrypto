@@ -35,6 +35,7 @@ set(corecrypto_sources
 		src/ccaes.c
 		src/ccsha2xx.c
 		src/ccsha3xx.c
+		src/ccsha3.c
 		src/cczp.c
 		src/ccsha1.c
 		src/ccrsa.c
