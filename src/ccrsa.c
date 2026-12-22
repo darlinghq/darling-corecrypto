@@ -4,6 +4,7 @@
 #include <corecrypto/ccrsa_priv.h>
 #include <corecrypto/cc_debug.h>
 #include <corecrypto/ccder.h>
+#include <corecrypto/private/ccstubs.h>
 
 // Reference used is https://tools.ietf.org/html/rfc8017
 
@@ -368,4 +369,9 @@ int ccrsa_verify_pss(ccrsa_pub_ctx_t key, const struct ccdigest_info* di1, const
 
 cczp_const_t ccrsa_ctx_private_zp(const ccrsa_full_ctx_t full_ctx) {
 	return (cczp_const_t)CCRSA_PRIV_CTX_T_ZP(full_ctx);
+}
+
+int ccrsa_recover_priv(ccrsa_full_ctx_t key, size_t modulus_length, const uint8_t *modulus,
+		size_t e_length, const uint8_t *e, size_t d_length, const uint8_t *d, struct ccrng_state *rng) {
+	CC_STUB_ERR();
 }

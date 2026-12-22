@@ -458,6 +458,7 @@ _ccrsa_make_priv
 _ccrsa_make_pub
 _ccrsa_oaep_decode_parameter
 _ccrsa_oaep_encode_parameter
+_ccrsa_recover_priv
 _ccrsa_priv_crypt
 #_ccrsa_priv_crypt_blinded
 _ccrsa_pub_crypt
