@@ -737,6 +737,13 @@ int ccec_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t* in, ccec_p
 	ccn_zero(n, z);
 	z[0] = 1;
 
+	if (!ccec_validate_pub(key)) {
+		#ifdef CORECRYPTO_DIAGNOSTIC_PRINTS
+			printf("%s: public key is not a point on the curve\n", __PRETTY_FUNCTION__);
+		#endif
+		return -1;
+	}
+
 	return 0;
 };
 
@@ -1300,7 +1307,7 @@ int ccec_x963_import_priv(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, 
 }
 
 int ccec_x963_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, ccec_pub_ctx_t key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	return ccec_import_pub(cp, in_len, in, key);
 }
 
 size_t ccec_compact_import_priv_size(size_t in_len) {
@@ -1334,9 +1341,35 @@ int ccec_diversify_pub_twin(ccec_const_cp_t cp, ccec_pub_ctx_t pub, size_t entro
 	return -1;
 };
 
+// Returns 1 for a valid key, 0 otherwise. All supported curves have cofactor 1, so
+// reduced affine coordinates satisfying the curve equation are enough (SEC 1 v2 3.2.2.1).
 int ccec_validate_pub(ccec_pub_ctx_t pub) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
+	ccec_const_cp_t cp = ccec_ctx_cp(pub);
+	const cc_size n = ccec_cp_n(cp);
+	cczp_const_t zp = (cczp_const_t)cp.zp;
+	const cc_unit* x = ccec_ctx_x(pub);
+	const cc_unit* y = ccec_ctx_y(pub);
+
+	// only affine points can be checked here; importing and key generation store z = 1
+	if (!ccn_is_one(n, ccec_ctx_z(pub)))
+		return 0;
+
+	// the field operations below need reduced operands
+	if (ccn_cmp(n, x, ccec_cp_p(cp)) >= 0 || ccn_cmp(n, y, ccec_cp_p(cp)) >= 0)
+		return 0;
+
+	cc_unit lhs[n];
+	cc_unit rhs[n];
+
+	cczp_mul_mod(zp, lhs, y, y);
+
+	// (x^2 + a) x + b
+	cczp_mul_mod(zp, rhs, x, x);
+	cczp_add_mod(n, rhs, rhs, ccec_cp_a(cp), zp);
+	cczp_mul_mod(zp, rhs, rhs, x);
+	cczp_add_mod(n, rhs, rhs, ccec_cp_b(cp), zp);
+
+	return ccn_cmp(n, lhs, rhs) == 0;
 };
 
 int ccec_blind(struct ccrng_state *rng_state, ccec_full_ctx_t cc_eckey_private, ccec_pub_ctx_t ccec_cryptor_eckey_public, ccec_pub_ctx_t ccec_blinded_eckey_public) {
