@@ -91,6 +91,17 @@ _ccckg_sizeof_commitment
 _ccckg_sizeof_ctx
 _ccckg_sizeof_opening
 _ccckg_sizeof_share
+_ccckg2_contributor_commit
+_ccckg2_contributor_finish
+_ccckg2_ctx_cp
+_ccckg2_init
+_ccckg2_owner_finish
+_ccckg2_owner_generate_share
+_ccckg2_params_p224_sha256_v2
+_ccckg2_sizeof_commitment
+_ccckg2_sizeof_ctx
+_ccckg2_sizeof_opening
+_ccckg2_sizeof_share
 _cccmac_cbc
 _cccmac_final_generate
 #_cccmac_final_verify

@@ -81,6 +81,7 @@ set(corecrypto_sources
 		src/ccofb.c
 		src/ccxts.c
 		src/ccckg.c
+		src/ccckg2.c
 		src/cckem.c
 		src/ccmlkem.c
 		src/cckyber.c
