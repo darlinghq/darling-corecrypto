@@ -969,6 +969,52 @@ void ccec_export_pub(ccec_pub_ctx_t key, void* out) {
 	ccn_write_uint_padded(n, ccec_ctx_y(key), int_size, data + 1 + int_size);
 };
 
+// P-521 point arithmetic is wrong with every unit size, and P-224 arithmetic is wrong with 64-bit
+// units (the 32-bit constants were already right): generated public keys are not on the curve and
+// valid signatures do not verify. Refuse instead of returning an invalid key, and remove the check
+// once the curve code passes known-answer tests.
+static bool ccec_can_make_public_key(ccec_const_cp_t cp) {
+	const size_t prime_bits = ccec_cp_prime_bitlen(cp);
+	return prime_bits != 521 && !(prime_bits == 224 && CCN_UNIT_SIZE == 8);
+}
+
+// Sets the public point of the key to k * G.
+static void ccec_make_public_key(ccec_const_cp_t cp, ccec_full_ctx_t key) {
+	const cc_size n = ccec_cp_n(cp);
+
+	cc_unit* x = ccec_ctx_x(key);
+	cc_unit* y = ccec_ctx_y(key);
+	cc_unit* z = ccec_ctx_z(key);
+
+	ccec_projective_point_container_t result = {
+		.n = n,
+		.x = x,
+		.y = y,
+		.z = z,
+	};
+
+	ccec_projective_point_container_init_at_infinity(n, result);
+
+	cc_unit tmpz[n];
+	memset(tmpz, 0, sizeof tmpz);
+	tmpz[0] = 1;
+	ccec_projective_multiply(cp, result, (ccec_const_projective_point_container_t) {
+		.n = n,
+		.x = ccec_cp_x(cp),
+		.y = ccec_cp_y(cp),
+		.z = tmpz,
+	}, n, ccec_ctx_k(key));
+
+	ccec_affine_point_container_from_projective_point(cp, (ccec_affine_point_container_t) {
+		.n = n,
+		.x = x,
+		.y = y,
+	}, ccec_projective_point_container_constify(result));
+
+	ccn_zero(n, z);
+	z[0] = 1;
+}
+
 int ccec_der_import_priv(ccec_const_cp_t cp, size_t length, const uint8_t *data, ccec_full_ctx_t full_key) {
 	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
@@ -1120,32 +1166,13 @@ int ccec_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx
 	// The curve is recorded first so the context stays consistent when generation is refused.
 	ccec_ctx_cp(key) = cp;
 
-	// P-521 point arithmetic is wrong with every unit size, and P-224 arithmetic is wrong with 64-bit
-	// units (the 32-bit constants were already right): generated public keys are not on the curve and
-	// valid signatures do not verify. Refuse instead of returning an invalid key, and remove the check
-	// once the curve code passes known-answer tests.
-	const size_t prime_bits = ccec_cp_prime_bitlen(cp);
-	if (prime_bits == 521 || (prime_bits == 224 && CCN_UNIT_SIZE == 8))
+	if (!ccec_can_make_public_key(cp))
 		return -1;
 
 	const cc_size n = ccec_cp_n(cp);
 
-	cc_unit* x = ccec_ctx_x(key);
-	cc_unit* y = ccec_ctx_y(key);
-	cc_unit* z = ccec_ctx_z(key);
 	cc_unit* k = ccec_ctx_k(key);
 
-	ccn_zero(n, z);
-	z[0] = 1;
-
-	ccec_projective_point_container_t result = {
-		.n = n,
-		.x = x,
-		.y = y,
-		.z = z,
-	};
-
-	ccec_projective_point_container_init_at_infinity(n, result);
 	ccn_zero(n, k);
 
 	{
@@ -1189,24 +1216,7 @@ int ccec_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx
 		}
 	}
 
-	cc_unit tmpz[n];
-	memset(tmpz, 0, sizeof tmpz);
-	tmpz[0] = 1;
-	ccec_projective_multiply(cp, result, (ccec_const_projective_point_container_t) {
-		.n = n,
-		.x = ccec_cp_x(cp),
-		.y = ccec_cp_y(cp),
-		.z = tmpz,
-	}, n, k);
-
-	ccec_affine_point_container_from_projective_point(cp, (ccec_affine_point_container_t) {
-		.n = n,
-		.x = x,
-		.y = y,
-	}, ccec_projective_point_container_constify(result));
-
-	ccn_zero(n, z);
-	z[0] = 1;
+	ccec_make_public_key(cp, key);
 
 	return 0;
 };
