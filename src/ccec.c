@@ -1016,7 +1016,38 @@ static void ccec_make_public_key(ccec_const_cp_t cp, ccec_full_ctx_t key) {
 }
 
 int ccec_der_import_priv(ccec_const_cp_t cp, size_t length, const uint8_t *data, ccec_full_ctx_t full_key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	uint64_t version = 0;
+	size_t priv_size = 0, pub_size = 0;
+	const uint8_t *priv_key = NULL, *pub_key = NULL;
+	ccoid_t oid;
+
+	if (ccder_decode_eckey(&version, &priv_size, &priv_key, &oid, &pub_size, &pub_key, data, data + length) != data + length)
+		return -1;
+
+	// first, because ccec_ctx_k() finds the private key from the curve
+	ccec_ctx_cp(full_key) = cp;
+
+	const cc_size n = ccec_cp_n(cp);
+	cc_unit* k = ccec_ctx_k(full_key);
+
+	// SEC 1 v2 3.2.1: the private key is in [1, order - 1]
+	if (ccn_read_uint(n, k, priv_size, priv_key) != 0 || ccn_is_zero(n, k) || ccn_cmp(n, k, ccec_cp_o(cp)) >= 0)
+		goto fail;
+
+	// the public key is optional
+	if (pub_key != NULL) {
+		if (ccec_import_pub(cp, pub_size, pub_key, full_key) != 0)
+			goto fail;
+	} else {
+		if (!ccec_can_make_public_key(cp))
+			goto fail;
+		ccec_make_public_key(cp, full_key);
+	}
+	return 0;
+
+fail:
+	ccn_zero(n, k);
+	return -1;
 }
 
 int ccec_generate_key_fips(ccec_const_cp_t cp,  struct ccrng_state *rng,
@@ -1146,11 +1177,26 @@ int ccec_sign(ccec_full_ctx_t key, size_t digest_len, const uint8_t *digest,
 }
 
 int ccec_der_import_priv_keytype(size_t len, const uint8_t * data, ccoid_t *oid, size_t *n) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	uint64_t version = 0;
+	size_t pub_size = 0;
+	const uint8_t *priv_key = NULL, *pub_key = NULL;
+
+	// n is the size of the private key in bytes; the oid is NULL when the key does not name its curve
+	return ccder_decode_eckey(&version, n, &priv_key, oid, &pub_size, &pub_key, data, data + len) == data + len ? 0 : -1;
 }
 
 const ccec_const_cp_t ccec_curve_for_length_lookup(size_t keylen, ...) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	va_list curves;
+	ccec_const_cp_t cp;
+
+	// The curves end with NULL. Compare bytes: callers pass 528 for a 66-byte P-521 key.
+	va_start(curves, keylen);
+	do {
+		cp = va_arg(curves, ccec_const_cp_t);
+	} while (CCEC_CONST_CP_T_ZP(cp) != NULL && ccec_cp_prime_size(cp) != (keylen + 7) / 8);
+	va_end(curves);
+
+	return cp;
 }
 
 int ccec_compact_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, ccec_pub_ctx_t key) {
