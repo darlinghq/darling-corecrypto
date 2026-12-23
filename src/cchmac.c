@@ -27,7 +27,7 @@ void cchmac_init(const struct ccdigest_info *di, cchmac_ctx_t ctx,
 	// aligned for SHA-2, so compute it in the inner state and copy the bytes there
 	ccdigest_copy_state(di, cchmac_istate32(di, ctx), di->initial_state);
 	di->compress((struct ccdigest_state*) cchmac_istate32(di, ctx), 1, cchmac_data(di, ctx));
-	memcpy(cchmac_ostate(di, ctx), cchmac_istate32(di, ctx), di->state_size);
+	memcpy(CCHMAC_CTX_T_HDR(ctx)->b + ccdigest_di_size(di), cchmac_istate32(di, ctx), di->state_size);
 
 	for (int i = 0; i < di->block_size; i++)
 	{
@@ -65,7 +65,7 @@ void cchmac_final(const struct ccdigest_info *di, cchmac_ctx_t ctx,
 	// H(ostate || istate)
 	// istate <- ostate
 	// a byte copy, as the outer state may be misaligned
-	memcpy(cchmac_istate32(di, ctx), cchmac_ostate(di, ctx), di->state_size);
+	memcpy(cchmac_istate32(di, ctx), CCHMAC_CTX_T_HDR(ctx)->b + ccdigest_di_size(di), di->state_size);
 
 	// istate hash is in data
 	// this makes the next ccdigest_final call process it
