@@ -31,6 +31,7 @@
 #include <corecrypto/ccmd5.h>
 #include <corecrypto/ccsha1.h>
 #include <corecrypto/ccsha2.h>
+#include <corecrypto/ccsha3.h>
 #include <corecrypto/ccripemd.h>
 #include <corecrypto/cc_priv.h>
 
@@ -216,6 +217,10 @@ const struct ccdigest_info* ccdigest_oid_lookup(ccoid_t oid)
 	CC_OID_CMP_FUNC(sha256);
 	CC_OID_CMP_FUNC(sha384);
 	CC_OID_CMP_FUNC(sha512);
+	CC_OID_CMP_FUNC(sha3_224);
+	CC_OID_CMP_FUNC(sha3_256);
+	CC_OID_CMP_FUNC(sha3_384);
+	CC_OID_CMP_FUNC(sha3_512);
 	CC_OID_CMP_PTR(rmd128);
 	CC_OID_CMP_PTR(rmd160);
 	CC_OID_CMP_PTR(rmd256);

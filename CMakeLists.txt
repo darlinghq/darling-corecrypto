@@ -35,6 +35,7 @@ set(corecrypto_sources
 		src/ccaes.c
 		src/ccsha2xx.c
 		src/ccsha3xx.c
+		src/ccsha3.c
 		src/cczp.c
 		src/ccsha1.c
 		src/ccrsa.c
@@ -45,6 +46,7 @@ set(corecrypto_sources
 		src/ccmode.c
 		src/ccdes.c
 		src/ccrsa_priv.c
+		src/ccrsa_verify.c
 		src/cccast.c
 		src/ccrc2.c
 		src/ccblowfish.c
@@ -79,6 +81,7 @@ set(corecrypto_sources
 		src/ccofb.c
 		src/ccxts.c
 		src/ccckg.c
+		src/ccckg2.c
 		src/cckem.c
 		src/ccmlkem.c
 		src/cckyber.c

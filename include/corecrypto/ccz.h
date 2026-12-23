@@ -68,7 +68,7 @@ CC_NONNULL_ALL
 int ccz_invmod(ccz *r, const ccz *s, const ccz *t);
 
 CC_NONNULL_ALL
-void ccz_expmod(ccz *r, const ccz *s, const ccz *t, const ccz *u);
+int ccz_expmod(ccz *r, const ccz *s, const ccz *t, const ccz *u);
 
 CC_PURE CC_NONNULL1
 bool ccz_bit(const ccz *s, size_t k);
@@ -92,7 +92,7 @@ CC_PURE CC_NONNULL1
 size_t ccz_write_radix_size(const ccz *s, unsigned radix);
 
 CC_NONNULL((1,3))
-void ccz_write_radix(const ccz *s, size_t out_size, void *out, unsigned radix);
+int ccz_write_radix(const ccz *s, size_t out_size, void *out, unsigned radix);
 
 CC_NONNULL((1,3))
 void ccz_read_uint(ccz *r, size_t data_size, const uint8_t *data);
