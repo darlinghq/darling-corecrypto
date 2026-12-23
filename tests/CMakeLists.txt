@@ -60,6 +60,44 @@ endif()
 
 add_test(NAME fips202_vectors COMMAND test_fips202)
 
+# SHA-3 digest and HMAC KATs against the NIST CAVP vectors.
+if (DARLING)
+	add_darling_executable(test_sha3 standalone/sha3_vectors.c)
+	install(TARGETS test_sha3 DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_sha3 standalone/sha3_vectors.c)
+	target_link_libraries(test_sha3 PRIVATE corecrypto)
+endif()
+
+file(GLOB SHA3_VECTORS ${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SHA3_*ShortMsg.rsp)
+add_test(NAME sha3_vectors COMMAND test_sha3 ${SHA3_VECTORS})
+
+# RSA signature verification KATs against the NIST CAVP vectors.
+if (DARLING)
+	add_darling_executable(test_rsa_verify standalone/rsa_verify_vectors.c)
+	install(TARGETS test_rsa_verify DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_rsa_verify standalone/rsa_verify_vectors.c)
+	target_link_libraries(test_rsa_verify PRIVATE corecrypto)
+endif()
+
+add_test(NAME rsa_verify_vectors COMMAND test_rsa_verify
+	${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SigVer15_186-3_mod1024.rsp
+	${CMAKE_CURRENT_SOURCE_DIR}/vectors/cavp/SigVerPSS_186-3_mod1024.rsp
+	${CMAKE_CURRENT_SOURCE_DIR}/vectors/openssl/SigVer15_odd_moduli.rsp
+	${CMAKE_CURRENT_SOURCE_DIR}/vectors/openssl/SigVerPSS_odd_moduli.rsp)
+
+# One-unit moduli, single-unit ccn operations and the DES weak key list.
+if (DARLING)
+	add_darling_executable(test_ccn_des standalone/ccn_des_checks.c)
+	install(TARGETS test_ccn_des DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_ccn_des standalone/ccn_des_checks.c)
+	target_link_libraries(test_ccn_des PRIVATE corecrypto)
+endif()
+
+add_test(NAME ccn_des_checks COMMAND test_ccn_des)
+
 # EC public key validation (ccec_validate_pub, ccec_import_pub).
 if (DARLING)
 	add_darling_executable(test_ec_public_key_validation standalone/ec_public_key_validation.c)

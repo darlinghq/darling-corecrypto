@@ -105,7 +105,10 @@ size_t ccn_bitlen(cc_size n, const cc_unit *s) {
 }
 
 size_t ccn_trailing_zeros(cc_size n, const cc_unit *s) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  for (cc_size i = 0; i < n; ++i)
+    if (s[i] != 0)
+      return i * CCN_UNIT_BITS + __builtin_ctzll(s[i]);
+  return n * CCN_UNIT_BITS;
 }
 
 /*
@@ -152,12 +155,22 @@ cc_unit ccn_sub(cc_size n, cc_unit *r, const cc_unit *s, const cc_unit *t)
 }
 
 cc_unit ccn_abs(cc_size n, cc_unit *r, const cc_unit *s, const cc_unit *t) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  if (ccn_cmp(n, s, t) < 0) {
+    ccn_sub(n, r, t, s);
+    return 1;
+  }
+  ccn_sub(n, r, s, t);
+  return 0;
 }
 
 cc_unit ccn_sub1(cc_size n, cc_unit *r, const cc_unit *s, cc_unit v) {
-  ccn_add1(n, r, s, -1 * v);
-  return n < 1 || ((n == 1) && s[0] < v);
+  cc_unit borrow = v;
+  for (cc_size i = 0; i < n; ++i) {
+    const cc_unit digit = s[i];
+    r[i] = digit - borrow;
+    borrow = digit < borrow;
+  }
+  return borrow;
 }
 
 /*
@@ -250,11 +263,23 @@ void ccn_mul_ws(cc_size count, cc_unit *r, const cc_unit *s, const cc_unit *t, c
 }
 
 cc_unit ccn_mul1(cc_size n, cc_unit *r, const cc_unit *s, const cc_unit v) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  cc_unit carry = 0;
+  for (cc_size i = 0; i < n; ++i) {
+    cc_dunit t = (cc_dunit)s[i] * v + carry;
+    r[i] = (cc_unit)t;
+    carry = (cc_unit)(t >> CCN_UNIT_BITS);
+  }
+  return carry;
 }
 
 cc_unit ccn_addmul1(cc_size n, cc_unit *r, const cc_unit *s, const cc_unit v) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  cc_unit carry = 0;
+  for (cc_size i = 0; i < n; ++i) {
+    cc_dunit t = (cc_dunit)s[i] * v + r[i] + carry;
+    r[i] = (cc_unit)t;
+    carry = (cc_unit)(t >> CCN_UNIT_BITS);
+  }
+  return carry;
 }
 
 void ccn_gcd(cc_size n, cc_unit *r, const cc_unit *s, const cc_unit *t) {
@@ -474,7 +499,8 @@ void ccn_make_recip(cc_size nd, cc_unit* result, const cc_unit* d) {
 			// if q_hat times the second most significant digit of the divisor is
 			// greater than r_hat times the base plus the second third most significant digit of the dividend
 			// then...
-			if (q_hat >= base || (q_hat * d_copy[n - 2]) > ((r_hat << CCN_UNIT_BITS) | pow_pointer[n - 2])) {
+			// a one-unit divisor has no second digit, and q_hat is then exact
+			if (q_hat >= base || (n > 1 && (q_hat * d_copy[n - 2]) > ((r_hat << CCN_UNIT_BITS) | pow_pointer[n - 2]))) {
 				// ...decrease q_hat by one
 				--q_hat;
 				// and add the most significant digit of the divisor to r_hat

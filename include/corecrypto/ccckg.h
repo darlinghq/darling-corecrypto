@@ -10,6 +10,10 @@ typedef struct __attribute__((aligned(16))) ccckg_ctx {
 	ccec_const_cp_t cp;
 }* ccckg_ctx_t;
 
+CC_INLINE ccec_const_cp_t ccckg_ctx_cp(ccckg_ctx_t ctx) {
+	return ctx->cp;
+}
+
 size_t ccckg_sizeof_commitment(ccec_const_cp_t cp, const struct ccdigest_info* digest_info);
 
 size_t ccckg_sizeof_share(ccec_const_cp_t cp, const struct ccdigest_info* digest_info);
