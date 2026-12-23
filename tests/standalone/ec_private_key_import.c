@@ -1,7 +1,7 @@
 /*
  * ccec_der_import_priv and ccec_der_import_priv_keytype read ECPrivateKey (RFC 5915),
  * with and without its optional curve name and public key. The keys are those of
- * RFC 6979 A.2.5 to A.2.7.
+ * RFC 6979 A.2.4 to A.2.7.
  *
  * Build and run from the repository root (on an aarch64 host add -D__arm64__ so
  * cc_unit is 64-bit). The post-quantum sources are left out, this test does not use them:
@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include "cc_test_shim.h"
 
+#define OID224 "06052b81040021"
 #define OID256 "06082a8648ce3d030107"
 #define OID384 "06052b81040022"
 #define OID521 "06052b81040023"
@@ -24,6 +25,9 @@ static const struct curve {
 	const char *name, *oid, *order, *priv, *pub;
 	size_t bits;
 } curves[] = {
+	{ "P-224", OID224, "ffffffffffffffffffffffffffff16a2e0b8f03e13dd29455c5c2a3d",
+	  "f220266e1105bfe3083e03ec7a3a654651f45e37167e88600bf257c1",
+	  "0400cf08da5ad719e42707fa431292dea11244d64fc51610d94b130d6ceeab6f3debe455e3dbf85416f7030cbd94f34f2d6f232c69f3c1385a", 224 },
 	{ "P-256", OID256, "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551",
 	  "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721",
 	  "0460fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6"
@@ -140,8 +144,6 @@ static void good(const struct curve *c, const char *oid, const char *pub, const 
 	ccn_write_uint_padded(ccec_cp_n(cp), ccec_ctx_k(key), priv_len, out);
 	CC_CHECK(name, same && !memcmp(out, expected, priv_len), "differs");
 
-	if (c->bits == 521)
-		return;
 	snprintf(name, sizeof name, "%s %s: sign and verify", c->name, what);
 	bool valid = false;
 	size_t sig_len = sizeof sig;
@@ -171,13 +173,8 @@ int main(void) {
 
 		good(c, c->oid, c->pub, "with curve and public key");
 		good(c, NULL, c->pub, "without curve");
-		if (c->bits != 521) {
-			good(c, c->oid, NULL, "without public key");
-			good(c, NULL, NULL, "with the private key only");
-		} else {
-			/* P-521 point arithmetic is wrong, so the public key cannot be made */
-			refused(c, "no public key", der, make_key(der, 1, c->priv, c->oid, NULL, 0, NO_JUNK));
-		}
+		good(c, c->oid, NULL, "without public key");
+		good(c, NULL, NULL, "with the private key only");
 
 		memset(zero, '0', sizeof zero);
 		zero[strlen(c->priv)] = 0;
