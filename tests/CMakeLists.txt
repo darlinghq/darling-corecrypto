@@ -42,6 +42,17 @@ endif()
 
 add_test(NAME pqc_vectors COMMAND test_pqc_vectors)
 
+# EC private keys in DER (ccec_der_import_priv).
+if (DARLING)
+	add_darling_executable(test_ec_private_key_import standalone/ec_private_key_import.c)
+	install(TARGETS test_ec_private_key_import DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_ec_private_key_import standalone/ec_private_key_import.c)
+	target_link_libraries(test_ec_private_key_import PRIVATE corecrypto)
+endif()
+
+add_test(NAME ec_private_key_import COMMAND test_ec_private_key_import)
+
 # FIPS 202 SHAKE/XOF KATs for the backend shared by all post-quantum schemes.
 # Compile fips202.c into the test binary so it also works when the dylib uses
 # an exported-symbols list (the low-level SHAKE entry points stay internal).
