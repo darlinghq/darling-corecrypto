@@ -53,6 +53,17 @@ endif()
 
 add_test(NAME pqc_vectors COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_pqc_vectors>)
 
+# EC private keys in DER (ccec_der_import_priv).
+if (DARLING)
+	add_darling_executable(test_ec_private_key_import standalone/ec_private_key_import.c)
+	install(TARGETS test_ec_private_key_import DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_ec_private_key_import standalone/ec_private_key_import.c)
+	target_link_libraries(test_ec_private_key_import PRIVATE corecrypto)
+endif()
+
+add_test(NAME ec_private_key_import COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_ec_private_key_import>)
+
 # FIPS 202 SHAKE/XOF KATs for the backend shared by all post-quantum schemes.
 # Compile fips202.c into the test binary so it also works when the dylib uses
 # an exported-symbols list (the low-level SHAKE entry points stay internal).
@@ -110,3 +121,14 @@ else()
 endif()
 
 add_test(NAME ccn_des_checks COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_ccn_des>)
+
+# EC public key validation (ccec_validate_pub, ccec_import_pub).
+if (DARLING)
+	add_darling_executable(test_ec_public_key_validation standalone/ec_public_key_validation.c)
+	install(TARGETS test_ec_public_key_validation DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_ec_public_key_validation standalone/ec_public_key_validation.c)
+	target_link_libraries(test_ec_public_key_validation PRIVATE corecrypto)
+endif()
+
+add_test(NAME ec_public_key_validation COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_ec_public_key_validation>)

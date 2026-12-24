@@ -737,6 +737,13 @@ int ccec_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t* in, ccec_p
 	ccn_zero(n, z);
 	z[0] = 1;
 
+	if (!ccec_validate_pub(key)) {
+		#ifdef CORECRYPTO_DIAGNOSTIC_PRINTS
+			printf("%s: public key is not a point on the curve\n", __PRETTY_FUNCTION__);
+		#endif
+		return -1;
+	}
+
 	return 0;
 };
 
@@ -969,8 +976,85 @@ void ccec_export_pub(ccec_pub_ctx_t key, void* out) {
 	ccn_write_uint_padded(n, ccec_ctx_y(key), int_size, data + 1 + int_size);
 };
 
+// P-521 point arithmetic is wrong with every unit size, and P-224 arithmetic is wrong with 64-bit
+// units (the 32-bit constants were already right): generated public keys are not on the curve and
+// valid signatures do not verify. Refuse instead of returning an invalid key, and remove the check
+// once the curve code passes known-answer tests.
+static bool ccec_can_make_public_key(ccec_const_cp_t cp) {
+	const size_t prime_bits = ccec_cp_prime_bitlen(cp);
+	return prime_bits != 521 && !(prime_bits == 224 && CCN_UNIT_SIZE == 8);
+}
+
+// Sets the public point of the key to k * G.
+static void ccec_make_public_key(ccec_const_cp_t cp, ccec_full_ctx_t key) {
+	const cc_size n = ccec_cp_n(cp);
+
+	cc_unit* x = ccec_ctx_x(key);
+	cc_unit* y = ccec_ctx_y(key);
+	cc_unit* z = ccec_ctx_z(key);
+
+	ccec_projective_point_container_t result = {
+		.n = n,
+		.x = x,
+		.y = y,
+		.z = z,
+	};
+
+	ccec_projective_point_container_init_at_infinity(n, result);
+
+	cc_unit tmpz[n];
+	memset(tmpz, 0, sizeof tmpz);
+	tmpz[0] = 1;
+	ccec_projective_multiply(cp, result, (ccec_const_projective_point_container_t) {
+		.n = n,
+		.x = ccec_cp_x(cp),
+		.y = ccec_cp_y(cp),
+		.z = tmpz,
+	}, n, ccec_ctx_k(key));
+
+	ccec_affine_point_container_from_projective_point(cp, (ccec_affine_point_container_t) {
+		.n = n,
+		.x = x,
+		.y = y,
+	}, ccec_projective_point_container_constify(result));
+
+	ccn_zero(n, z);
+	z[0] = 1;
+}
+
 int ccec_der_import_priv(ccec_const_cp_t cp, size_t length, const uint8_t *data, ccec_full_ctx_t full_key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	uint64_t version = 0;
+	size_t priv_size = 0, pub_size = 0;
+	const uint8_t *priv_key = NULL, *pub_key = NULL;
+	ccoid_t oid;
+
+	if (ccder_decode_eckey(&version, &priv_size, &priv_key, &oid, &pub_size, &pub_key, data, data + length) != data + length)
+		return -1;
+
+	// first, because ccec_ctx_k() finds the private key from the curve
+	ccec_ctx_cp(full_key) = cp;
+
+	const cc_size n = ccec_cp_n(cp);
+	cc_unit* k = ccec_ctx_k(full_key);
+
+	// SEC 1 v2 3.2.1: the private key is in [1, order - 1]
+	if (ccn_read_uint(n, k, priv_size, priv_key) != 0 || ccn_is_zero(n, k) || ccn_cmp(n, k, ccec_cp_o(cp)) >= 0)
+		goto fail;
+
+	// the public key is optional
+	if (pub_key != NULL) {
+		if (ccec_import_pub(cp, pub_size, pub_key, full_key) != 0)
+			goto fail;
+	} else {
+		if (!ccec_can_make_public_key(cp))
+			goto fail;
+		ccec_make_public_key(cp, full_key);
+	}
+	return 0;
+
+fail:
+	ccn_zero(n, k);
+	return -1;
 }
 
 int ccec_generate_key_fips(ccec_const_cp_t cp,  struct ccrng_state *rng,
@@ -1100,11 +1184,26 @@ int ccec_sign(ccec_full_ctx_t key, size_t digest_len, const uint8_t *digest,
 }
 
 int ccec_der_import_priv_keytype(size_t len, const uint8_t * data, ccoid_t *oid, size_t *n) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	uint64_t version = 0;
+	size_t pub_size = 0;
+	const uint8_t *priv_key = NULL, *pub_key = NULL;
+
+	// n is the size of the private key in bytes; the oid is NULL when the key does not name its curve
+	return ccder_decode_eckey(&version, n, &priv_key, oid, &pub_size, &pub_key, data, data + len) == data + len ? 0 : -1;
 }
 
 const ccec_const_cp_t ccec_curve_for_length_lookup(size_t keylen, ...) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	va_list curves;
+	ccec_const_cp_t cp;
+
+	// The curves end with NULL. Compare bytes: callers pass 528 for a 66-byte P-521 key.
+	va_start(curves, keylen);
+	do {
+		cp = va_arg(curves, ccec_const_cp_t);
+	} while (CCEC_CONST_CP_T_ZP(cp) != NULL && ccec_cp_prime_size(cp) != (keylen + 7) / 8);
+	va_end(curves);
+
+	return cp;
 }
 
 int ccec_compact_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, ccec_pub_ctx_t key) {
@@ -1120,32 +1219,13 @@ int ccec_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx
 	// The curve is recorded first so the context stays consistent when generation is refused.
 	ccec_ctx_cp(key) = cp;
 
-	// P-521 point arithmetic is wrong with every unit size, and P-224 arithmetic is wrong with 64-bit
-	// units (the 32-bit constants were already right): generated public keys are not on the curve and
-	// valid signatures do not verify. Refuse instead of returning an invalid key, and remove the check
-	// once the curve code passes known-answer tests.
-	const size_t prime_bits = ccec_cp_prime_bitlen(cp);
-	if (prime_bits == 521 || (prime_bits == 224 && CCN_UNIT_SIZE == 8))
+	if (!ccec_can_make_public_key(cp))
 		return -1;
 
 	const cc_size n = ccec_cp_n(cp);
 
-	cc_unit* x = ccec_ctx_x(key);
-	cc_unit* y = ccec_ctx_y(key);
-	cc_unit* z = ccec_ctx_z(key);
 	cc_unit* k = ccec_ctx_k(key);
 
-	ccn_zero(n, z);
-	z[0] = 1;
-
-	ccec_projective_point_container_t result = {
-		.n = n,
-		.x = x,
-		.y = y,
-		.z = z,
-	};
-
-	ccec_projective_point_container_init_at_infinity(n, result);
 	ccn_zero(n, k);
 
 	{
@@ -1189,24 +1269,7 @@ int ccec_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx
 		}
 	}
 
-	cc_unit tmpz[n];
-	memset(tmpz, 0, sizeof tmpz);
-	tmpz[0] = 1;
-	ccec_projective_multiply(cp, result, (ccec_const_projective_point_container_t) {
-		.n = n,
-		.x = ccec_cp_x(cp),
-		.y = ccec_cp_y(cp),
-		.z = tmpz,
-	}, n, k);
-
-	ccec_affine_point_container_from_projective_point(cp, (ccec_affine_point_container_t) {
-		.n = n,
-		.x = x,
-		.y = y,
-	}, ccec_projective_point_container_constify(result));
-
-	ccn_zero(n, z);
-	z[0] = 1;
+	ccec_make_public_key(cp, key);
 
 	return 0;
 };
@@ -1216,6 +1279,11 @@ int ccecdh_compute_shared_secret(ccec_full_ctx_t private_key, ccec_pub_ctx_t pub
 
 	// TODO: check that both keys are using the same curve
 	//ccec_const_cp_t priv_curve = ccec_ctx_cp(public_key);
+
+	// The secret is the x coordinate at field size, leading zeros included (RFC 8422 5.10).
+	const size_t secret_len = ccec_cp_prime_size(pub_curve);
+	if (*computed_shared_secret_len < secret_len)
+		return -1;
 
 	const cc_size n = ccec_ctx_n(public_key);
 	const cc_size size = ccn_sizeof_n(n);
@@ -1260,9 +1328,9 @@ int ccecdh_compute_shared_secret(ccec_full_ctx_t private_key, ccec_pub_ctx_t pub
 
 	memset(computed_shared_secret, 0, *computed_shared_secret_len);
 
-	*computed_shared_secret_len = ccn_write_uint_size(n, final_x);
+	*computed_shared_secret_len = secret_len;
 
-	ccn_write_uint_padded(n, final_x, *computed_shared_secret_len, computed_shared_secret);
+	ccn_write_uint_padded(n, final_x, secret_len, computed_shared_secret);
 
 	return 0;
 };
@@ -1300,7 +1368,7 @@ int ccec_x963_import_priv(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, 
 }
 
 int ccec_x963_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, ccec_pub_ctx_t key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	return ccec_import_pub(cp, in_len, in, key);
 }
 
 size_t ccec_compact_import_priv_size(size_t in_len) {
@@ -1334,9 +1402,35 @@ int ccec_diversify_pub_twin(ccec_const_cp_t cp, ccec_pub_ctx_t pub, size_t entro
 	return -1;
 };
 
+// Returns 1 for a valid key, 0 otherwise. All supported curves have cofactor 1, so
+// reduced affine coordinates satisfying the curve equation are enough (SEC 1 v2 3.2.2.1).
 int ccec_validate_pub(ccec_pub_ctx_t pub) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
+	ccec_const_cp_t cp = ccec_ctx_cp(pub);
+	const cc_size n = ccec_cp_n(cp);
+	cczp_const_t zp = (cczp_const_t)cp.zp;
+	const cc_unit* x = ccec_ctx_x(pub);
+	const cc_unit* y = ccec_ctx_y(pub);
+
+	// only affine points can be checked here; importing and key generation store z = 1
+	if (!ccn_is_one(n, ccec_ctx_z(pub)))
+		return 0;
+
+	// the field operations below need reduced operands
+	if (ccn_cmp(n, x, ccec_cp_p(cp)) >= 0 || ccn_cmp(n, y, ccec_cp_p(cp)) >= 0)
+		return 0;
+
+	cc_unit lhs[n];
+	cc_unit rhs[n];
+
+	cczp_mul_mod(zp, lhs, y, y);
+
+	// (x^2 + a) x + b
+	cczp_mul_mod(zp, rhs, x, x);
+	cczp_add_mod(n, rhs, rhs, ccec_cp_a(cp), zp);
+	cczp_mul_mod(zp, rhs, rhs, x);
+	cczp_add_mod(n, rhs, rhs, ccec_cp_b(cp), zp);
+
+	return ccn_cmp(n, lhs, rhs) == 0;
 };
 
 int ccec_blind(struct ccrng_state *rng_state, ccec_full_ctx_t cc_eckey_private, ccec_pub_ctx_t ccec_cryptor_eckey_public, ccec_pub_ctx_t ccec_blinded_eckey_public) {
