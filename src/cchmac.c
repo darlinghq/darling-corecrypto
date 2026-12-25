@@ -23,10 +23,11 @@ void cchmac_init(const struct ccdigest_info *di, cchmac_ctx_t ctx,
 	for (int i = 0; i < di->block_size; i++)
 		cchmac_data(di, ctx)[i] ^= 0x5c; // XOR opad
 
-	// Initialize outer state digest context
-	ccdigest_copy_state(di, cchmac_ostate32(di, ctx), di->initial_state);
-	// H(K' XOR opad)
-	di->compress((struct ccdigest_state*) cchmac_ostate32(di, ctx), 1, cchmac_data(di, ctx));
+	// H(K' XOR opad) is the outer state. Its place in the context is only 4-byte
+	// aligned for SHA-2, so compute it in the inner state and copy the bytes there
+	ccdigest_copy_state(di, cchmac_istate32(di, ctx), di->initial_state);
+	di->compress((struct ccdigest_state*) cchmac_istate32(di, ctx), 1, cchmac_data(di, ctx));
+	memcpy(CCHMAC_CTX_T_HDR(ctx)->b + ccdigest_di_size(di), cchmac_istate32(di, ctx), di->state_size);
 
 	for (int i = 0; i < di->block_size; i++)
 	{
@@ -63,8 +64,8 @@ void cchmac_final(const struct ccdigest_info *di, cchmac_ctx_t ctx,
 
 	// H(ostate || istate)
 	// istate <- ostate
-	ccdigest_copy_state(di, cchmac_istate32(di, ctx),
-		cchmac_ostate32(di, ctx));
+	// a byte copy, as the outer state may be misaligned
+	memcpy(cchmac_istate32(di, ctx), CCHMAC_CTX_T_HDR(ctx)->b + ccdigest_di_size(di), di->state_size);
 
 	// istate hash is in data
 	// this makes the next ccdigest_final call process it

@@ -535,5 +535,45 @@ const uint8_t *ccder_decode_eckey(uint64_t *version,
                                   ccoid_t *oid,
                                   size_t *pub_size, const uint8_t **pub_key,
                                   const uint8_t *der, const uint8_t *der_end) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	// RFC 5915: SEQUENCE { INTEGER 1, OCTET STRING, [0] OID OPTIONAL, [1] BIT STRING OPTIONAL }
+	const ccder_tag parameters_tag = CCDER_CONTEXT_SPECIFIC | CCDER_CONSTRUCTED | 0;
+	const ccder_tag public_key_tag = CCDER_CONTEXT_SPECIFIC | CCDER_CONSTRUCTED | 1;
+	const uint8_t *end, *field, *field_end;
+
+	CCOID(*oid) = NULL;
+	*pub_size = 0;
+	*pub_key = NULL;
+
+	der = ccder_decode_sequence_tl(&end, der, der_end);
+	der = ccder_decode_uint64(version, der, end);
+	if (der == NULL || *version != 1)
+		return NULL;
+
+	der = ccder_decode_tl(CCDER_OCTET_STRING, priv_size, der, end);
+	if (der == NULL)
+		return NULL;
+	*priv_key = der;
+	der += *priv_size;
+
+	field = ccder_decode_constructed_tl(parameters_tag, &field_end, der, end);
+	if (field != NULL) {
+		// ccoid_size() reads one length octet, so a longer length cannot be handed on
+		if (ccder_decode_oid(oid, field, field_end) != field_end || CCOID(*oid)[1] > 0x7f)
+			return NULL;
+		der = field_end;
+	}
+
+	field = ccder_decode_constructed_tl(public_key_tag, &field_end, der, end);
+	if (field != NULL) {
+		size_t size = 0;
+		field = ccder_decode_tl(CCDER_BIT_STRING, &size, field, field_end);
+		// the first octet counts the unused bits: a point is whole octets
+		if (field == NULL || size < 1 || field[0] != 0 || field + size != field_end)
+			return NULL;
+		*pub_key = field + 1;
+		*pub_size = size - 1;
+		der = field_end;
+	}
+
+	return der == end ? der : NULL;
 }
