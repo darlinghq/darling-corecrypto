@@ -54,9 +54,13 @@ int ccmode_cbc_decrypt(const cccbc_ctx* _ctx, cccbc_iv* _iv, size_t nblocks, con
 		if ((status = ctx->ecb->ecb(ecb_ctx, 1, input, scratch_space)) != CCERR_OK)
 			goto out;
 
-		cc_xor(ctx->ecb->block_size, output, scratch_space, iv);
-
-		cc_copy(ctx->ecb->block_size, iv, input);
+		// The caller may decrypt in place, so keep each ciphertext byte for the next
+		// block before the plaintext is stored over it.
+		for (size_t j = 0; j < ctx->ecb->block_size; ++j) {
+			uint8_t ciphertext = input[j];
+			output[j] = scratch_space[j] ^ iv[j];
+			iv[j] = ciphertext;
+		}
 
 		input += ctx->ecb->block_size;
 		output += ctx->ecb->block_size;
