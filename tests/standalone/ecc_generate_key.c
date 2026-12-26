@@ -7,12 +7,9 @@
  * The signing step is done here with the library's field arithmetic because
  * ccec_sign is a stub; ccec_verify is checked against RFC 6979 in ecdsa_rfc6979.c.
  *
- * Build and run from the repository root (on an aarch64 host add -D__arm64__ so
- * cc_unit is 64-bit). Compile it with and without -DDEBUG; both must pass:
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ecc_generate_key.c \
- *     -o /tmp/ecc_generate_key && /tmp/ecc_generate_key
+ * Build and run from the repository root. It must pass with and without -DDEBUG:
+ *   tests/standalone/build.sh ecc_generate_key
+ *   CFLAGS=-DDEBUG tests/standalone/build.sh ecc_generate_key
  */
 #include <corecrypto/ccec.h>
 #include <corecrypto/ccrng.h>

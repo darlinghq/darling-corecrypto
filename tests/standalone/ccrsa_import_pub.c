@@ -3,12 +3,8 @@
  * RSAPublicKey, and must still import a well-formed one. Each input is copied to
  * its own exact-size heap block so AddressSanitizer reports any over-read.
  *
- * Build and run from the repository root (on an aarch64 host add -D__arm64__ so
- * cc_unit is 64-bit):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ccrsa_import_pub.c \
- *     -o /tmp/ccrsa_import_pub && /tmp/ccrsa_import_pub
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ccrsa_import_pub
  */
 #include <corecrypto/ccrsa.h>
 #include <stdio.h>

@@ -3,12 +3,8 @@
  * with and without its optional curve name and public key. The keys are those of
  * RFC 6979 A.2.5 to A.2.7.
  *
- * Build and run from the repository root (on an aarch64 host add -D__arm64__ so
- * cc_unit is 64-bit). The post-quantum sources are left out, this test does not use them:
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | grep -vE 'cckem|ccmlkem|cckyber|ccmldsa|ccxwing' | tr -d '\t ' | sort -u) \
- *     tests/standalone/ec_private_key_import.c -o ec_private_key_import && ./ec_private_key_import
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ec_private_key_import
  */
 #include <corecrypto/ccder.h>
 #include <corecrypto/ccec.h>

@@ -29,12 +29,8 @@
  *   top bit is set without the zero octet (a negative number);
  * - r + n (out of range, and wider than the order) is rejected.
  *
- * Build and run from the repository root (on an aarch64 Linux host add
- * -D__arm64__ so cc_unit is 64-bit; add -m32 for 32-bit units):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ecdsa_der_strict.c \
- *     -o /tmp/ecdsa_der_strict && /tmp/ecdsa_der_strict
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ecdsa_der_strict
  */
 #include <corecrypto/ccec.h>
 #include <stdbool.h>

@@ -7,12 +7,8 @@
  * every P-521 signature fail to verify. Expected values are (s - t) % p from
  * Python big integers; s and t are reduced, as at every caller.
  *
- * Needs 64-bit cc_unit. Build and run from the repository root (on an aarch64
- * host add -D__arm64__):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/cczp_sub_mod.c \
- *     -o /tmp/cczp_sub_mod && /tmp/cczp_sub_mod
+ * Needs 64-bit cc_unit. Build and run from the repository root:
+ *   tests/standalone/build.sh cczp_sub_mod
  */
 #include <corecrypto/ccec.h>
 #include <corecrypto/cczp.h>

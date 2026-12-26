@@ -27,12 +27,8 @@
  * - Random operands, n = 1 ... 18: compared with a bit-serial
  *   shift-and-add reference written here, which shares no code with ccn_mul.
  *
- * Build and run from the repository root (on an aarch64 Linux host add
- * -D__arm64__ so cc_unit is 64-bit; add -m32 for 32-bit units):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ccn_mul.c \
- *     -o /tmp/ccn_mul && /tmp/ccn_mul
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ccn_mul
  */
 #include <corecrypto/ccn.h>
 #include <stdint.h>

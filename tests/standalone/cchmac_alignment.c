@@ -4,12 +4,8 @@
  * ccdigest_state there (darlinghq/darling-corecrypto#27), and must still give
  * the outputs of RFC 2202 test case 2 (SHA-1) and RFC 4231 test case 2 (SHA-2).
  *
- * Build and run from the repository root (on an aarch64 host add -D__arm64__):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(find src/pqc -type d | sed 's/^/-I/') \
- *     $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt | grep 'src/' | tr -d '\t ' | sort -u) \
- *     $(find src/pqc -name '*.c') tests/standalone/cchmac_alignment.c \
- *     -o /tmp/cchmac_alignment && /tmp/cchmac_alignment
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh cchmac_alignment
  */
 #include <corecrypto/cchmac.h>
 #include <corecrypto/ccsha1.h>

@@ -29,14 +29,9 @@
  * verifying), A may go either way. Each signature sits in an exact-size heap
  * block so AddressSanitizer reports reads past its end.
  *
- * Build and run from the repository root (on an aarch64 Linux host add
- * -D__arm64__ so cc_unit is 64-bit; add -m32 for 32-bit units):
- *   clang -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ecdsa_vectors.c \
- *     -o /tmp/ecdsa_vectors
+ * Build and run from the repository root:
  *   python3 scripts/ecdsa-vectors.py tests/vectors/cavp/*.rsp \
- *     tests/vectors/wycheproof/*.json | /tmp/ecdsa_vectors
+ *     tests/vectors/wycheproof/*.json | tests/standalone/build.sh ecdsa_vectors
  */
 #include <corecrypto/ccec.h>
 #include <stdbool.h>

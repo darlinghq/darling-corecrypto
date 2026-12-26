@@ -3,11 +3,7 @@
  * interfaces: X-Wing, ML-KEM, Kyber and ML-DSA.
  *
  * Build and run from the repository root:
- *   gcc -w -Iinclude \
- *     $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *       | grep 'src/' | tr -d '\t ' | sort -u) \
- *     $(find src/pqc -name '*.c' | sort) \
- *     tests/standalone/pqc_vectors.c -o /tmp/pqc_vectors && /tmp/pqc_vectors
+ *   tests/standalone/build.sh pqc_vectors
  */
 #include <corecrypto/cckem.h>
 #include <corecrypto/ccmlkem.h>

@@ -7,12 +7,8 @@
  * was checked with an independent Python big-integer verifier. Every valid
  * signature must verify, and must stop verifying when its last byte changes.
  *
- * Needs 64-bit cc_unit. Build and run from the repository root (on an aarch64
- * host add -D__arm64__):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ecdsa_p521.c \
- *     -o /tmp/ecdsa_p521 && /tmp/ecdsa_p521
+ * Needs 64-bit cc_unit. Build and run from the repository root:
+ *   tests/standalone/build.sh ecdsa_p521
  */
 #include <corecrypto/ccec.h>
 #include <stdbool.h>

@@ -8,12 +8,8 @@
  * on each curve, and the same points with p added to that coordinate, which satisfy
  * the equation only modulo p.
  *
- * Build and run from the repository root (on an aarch64 host add -D__arm64__ so
- * cc_unit is 64-bit). The post-quantum sources are left out, this test does not use them:
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | grep -vE 'cckem|ccmlkem|cckyber|ccmldsa|ccxwing' | tr -d '\t ' | sort -u) \
- *     tests/standalone/ec_public_key_validation.c -o ec_public_key_validation && ./ec_public_key_validation
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ec_public_key_validation
  */
 #include <corecrypto/ccec.h>
 #include <corecrypto/private/ccn_extra.h>

@@ -28,12 +28,8 @@
  * signature (r, s) on the digest e must verify, and must not verify for
  * the digest e + 1.
  *
- * Build and run from the repository root (on an aarch64 Linux host add
- * -D__arm64__ so cc_unit is 64-bit; add -m32 for 32-bit units):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ecdsa_point_doubling.c \
- *     -o /tmp/ecdsa_point_doubling && /tmp/ecdsa_point_doubling
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ecdsa_point_doubling
  */
 #include <corecrypto/ccec.h>
 #include <stdbool.h>

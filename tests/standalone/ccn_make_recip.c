@@ -7,12 +7,8 @@
  * reports as a dynamic-stack-buffer-overflow). Expected values computed with
  * Python big integers: 2**(64*2n) // d.
  *
- * Build and run from the repository root (on an aarch64 host add -D__arm64__ so
- * cc_unit is 64-bit; this test needs 64-bit units):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ccn_make_recip.c \
- *     -o /tmp/ccn_make_recip && /tmp/ccn_make_recip
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ccn_make_recip
  */
 #include <corecrypto/ccn.h>
 #include <stdio.h>

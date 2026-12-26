@@ -8,12 +8,8 @@
  * units of t * m lie within m of 2^(64 (k + 1)); that makes the subtraction in
  * step 3 of HAC 14.42 borrow, which random inputs do with probability ~2^-62.
  *
- * Build and run from the repository root on an x86_64 host (on an aarch64
- * Linux host add -D__arm64__ so cc_unit is 64-bit). A hang is a failure:
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/cczp_mod_vectors.c \
- *     -o /tmp/cczp_mod_vectors && timeout 60 /tmp/cczp_mod_vectors
+ * Build and run from the repository root. A hang is a failure:
+ *   timeout 300 tests/standalone/build.sh cczp_mod_vectors
  */
 #include <corecrypto/ccec.h>
 #include <corecrypto/cczp.h>
