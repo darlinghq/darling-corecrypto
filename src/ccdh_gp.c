@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "ccdh_modp_groups.h"
+#include <corecrypto/private/ccstubs.h>
 
 /*
  * The MODP groups of RFC 2409 section 6.2 and RFC 3526, all with generator 2.
@@ -51,35 +52,40 @@ MODP_GROUP(rfc3526group16, 4096)
 MODP_GROUP(rfc3526group17, 6144)
 MODP_GROUP(rfc3526group18, 8192)
 
+// ccdh_const_gp_t is a pointer or a transparent union, depending on CORECRYPTO_USE_TRANSPARENT_UNION
+#define CCDH_GP_STUB() \
+	ccdh_const_gp_t none = {0}; \
+	CC_STUB(none)
+
 ccdh_const_gp_t ccdh_gp_rfc5114_MODP_1024_160() {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CCDH_GP_STUB();
 }
 
 ccdh_const_gp_t ccdh_gp_rfc5114_MODP_2048_224() {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CCDH_GP_STUB();
 }
 
 ccdh_const_gp_t ccdh_gp_rfc5114_MODP_2048_256() {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CCDH_GP_STUB();
 }
 
 ccdh_const_gp_t ccsrp_gp_rfc5054_1024() {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CCDH_GP_STUB();
 }
 
 ccdh_const_gp_t ccsrp_gp_rfc5054_2048() {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CCDH_GP_STUB();
 }
 
 ccdh_const_gp_t ccsrp_gp_rfc5054_3072() {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CCDH_GP_STUB();
 }
 
 ccdh_const_gp_t ccsrp_gp_rfc5054_4096() {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CCDH_GP_STUB();
 }
 
 ccdh_const_gp_t ccsrp_gp_rfc5054_8192() {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CCDH_GP_STUB();
 }
 

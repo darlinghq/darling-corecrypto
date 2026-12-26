@@ -1,6 +1,7 @@
 #include <corecrypto/ccder.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <corecrypto/private/ccstubs.h>
 
 // NOTE(@facekapow):
 // the current implemention does absolutely **no** error checking
@@ -311,14 +312,14 @@ uint8_t *ccder_encode_raw_octet_string(size_t s_size, const uint8_t *s,
 }
 
 size_t ccder_encode_eckey_size(size_t priv_size, ccoid_t oid, size_t pub_size) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CC_STUB(0);
 }
 
 uint8_t *ccder_encode_eckey(size_t priv_size, const uint8_t *priv_key,
                             ccoid_t oid,
                             size_t pub_size, const uint8_t *pub_key,
                             uint8_t *der, uint8_t *der_end) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CC_STUB(NULL);
 }
 
 uint8_t *
