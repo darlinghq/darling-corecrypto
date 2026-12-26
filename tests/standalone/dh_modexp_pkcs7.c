@@ -304,7 +304,7 @@ static void test_ccz_expmod(void)
 		z_from_hex(&e, modexp[i].exponent);
 		z_from_hex(&m, modexp[i].modulus);
 		ccz_init(&zclass, &r);
-		ccz_expmod(&r, &b, &e, &m);
+		CHECK((ccz_expmod(&r, &b, &e, &m) == 0) == !ccz_is_zero(&m), modexp[i].name);
 
 		uint8_t expected[1024], actual[1024];
 		size_t en = from_hex(modexp[i].result, expected);
@@ -330,8 +330,11 @@ static void test_ccz_expmod(void)
 	CHECK(ccz_read_radix(&a, 32, "123456789abcdef0123456789ABCDEF0", 16) == 0, "hex");
 	CHECK(ccz_write_radix_size(&a, 16) == 32, "hex size");
 	char text[64] = { 0 };
-	ccz_write_radix(&a, 32, text, 16);
+	CHECK(ccz_write_radix(&a, 32, text, 16) == 0, "hex status");
 	CHECK(strcmp(text, "123456789ABCDEF0123456789ABCDEF0") == 0, "hex text");
+	char small[31];
+	CHECK(ccz_write_radix(&a, sizeof small, small, 16) != 0, "short buffer");
+	CHECK(ccz_write_radix(&a, 32, text, 37) != 0, "bad output radix");
 	CHECK(ccz_read_radix(&b, 20, "18446744073709551616", 10) == 0, "decimal");
 	CHECK(ccz_bitlen(&b) == 65 && ccz_trailing_zeros(&b) == 64, "2^64");
 	ccz_mul(&r, &b, &b);

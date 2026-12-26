@@ -10,6 +10,9 @@
 #define SHA3_384_RATE 104
 #define SHA3_512_RATE 72
 
+// The permutation alone, for the SHA-3 digests in src/ccsha3.c
+void KeccakF1600_StatePermute(uint64_t *state);
+
 #define PQC_SHAKEINCCTX_BYTES (sizeof(uint64_t)*26)
 #define PQC_SHAKECTX_BYTES (sizeof(uint64_t)*25)
 

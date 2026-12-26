@@ -1,4 +1,5 @@
 #include <corecrypto/ccz.h>
+#include <corecrypto/cc_error.h>
 #include <corecrypto/cc.h>
 #include <corecrypto/private/dbn.h>
 #include <stdio.h>
@@ -259,14 +260,15 @@ void ccz_sqrmod(ccz *r, const ccz *s, const ccz *t)
 /*
  * r = s^t mod |u|, in [0, |u|). u == 0 or a negative exponent (which would
  * need a modular inverse) give 0; t == 0 gives 1 mod |u|.
+ * Returns 0 or a CCERR code.
  */
-void ccz_expmod(ccz *r, const ccz *s, const ccz *t, const ccz *u)
+int ccz_expmod(ccz *r, const ccz *s, const ccz *t, const ccz *u)
 {
 	const cc_size n = u->n;
 
 	if (n == 0 || (zneg(t) && t->n)) {
 		ccz_zero(r);
-		return;
+		return CCERR_PARAMETER;
 	}
 
 	ccz base;
@@ -279,7 +281,7 @@ void ccz_expmod(ccz *r, const ccz *s, const ccz *t, const ccz *u)
 		zrelease(r, n, b);
 		zrelease(r, n, result);
 		ccz_free(&base);
-		return;
+		return CCERR_MEMORY;
 	}
 	if (base.n)
 		memcpy(b, base.u, ccn_sizeof_n(base.n));
@@ -289,10 +291,11 @@ void ccz_expmod(ccz *r, const ccz *s, const ccz *t, const ccz *u)
 	if (dbn_modexp(n, result, b, t->n, t->u, u->u)) {
 		zrelease(r, n, b);
 		zrelease(r, n, result);
-		return;
+		return CCERR_INTERNAL;
 	}
 	zrelease(r, n, b);
 	zadopt(r, result, n, 0);
+	return CCERR_OK;
 }
 
 bool ccz_bit(const ccz *s, size_t k)
@@ -359,26 +362,33 @@ size_t ccz_write_radix_size(const ccz *s, unsigned radix)
 	return digits + (zneg(s) ? 1 : 0);
 }
 
-/* the digits right-aligned in out, '0'-filled on the left, '-' first if negative */
-void ccz_write_radix(const ccz *s, size_t out_size, void *out, unsigned radix)
+/* the digits right-aligned in out, '0'-filled on the left, '-' first if negative.
+ * Returns 0, or a CCERR code, also when out is too small. */
+int ccz_write_radix(const ccz *s, size_t out_size, void *out, unsigned radix)
 {
 	char *text = out;
 	memset(text, '0', out_size);
-	if (radix < 2 || radix > 36 || s->n == 0)
-		return;
+	if (radix < 2 || radix > 36)
+		return CCERR_PARAMETER;
+	if (s->n == 0)
+		return CCERR_OK;
 
 	cc_unit *work = zalloc(s, s->n);
 	if (!work)
-		return;
+		return CCERR_MEMORY;
 	memcpy(work, s->u, ccn_sizeof_n(s->n));
 
 	size_t pos = out_size;
-	for (cc_size len = s->n; len && pos > 0; len = zlength(len, work))
+	cc_size len = s->n;
+	for (; len && pos > 0; len = zlength(len, work))
 		text[--pos] = radix_digits[mag_div_small(len, work, radix)];
 	zrelease(s, s->n, work);
 
-	if (zneg(s) && out_size > 0)
+	if (len || (zneg(s) && pos == 0))
+		return CCERR_OVERFLOW;
+	if (zneg(s))
 		text[0] = '-';
+	return CCERR_OK;
 }
 
 void ccz_read_uint(ccz *r, size_t data_size, const uint8_t *data)
