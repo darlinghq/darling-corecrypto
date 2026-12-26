@@ -471,10 +471,12 @@ const uint8_t *ccder_decode_uint64(uint64_t* r,
 	if (num_len > sizeof(uint64_t))
 		return NULL;
 
-	*r = 0;
+	if (r != NULL) {
+		*r = 0;
 
-	for (size_t i = 0; i < num_len; ++i) {
-		*r |= (uint64_t)num_start[num_len - 1 - i] << (i * 8);
+		for (size_t i = 0; i < num_len; ++i) {
+			*r |= (uint64_t)num_start[num_len - 1 - i] << (i * 8);
+		}
 	}
 
 	return num_start + num_len;
