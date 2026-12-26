@@ -2,8 +2,7 @@
  * cczp_mod (Barrett reduction) against reductions computed independently in
  * Python, for the primes and group orders of P-256 and P-384 (FIPS 186-4
  * D.1.2; the values were taken from OpenSSL's explicit curve parameters).
- * P-521 is left out: its reciprocal constants in ccec.c are wrong, which is a
- * separate defect. Inputs per modulus m: 0, m - 1, m, m * m - 1, one random
+ * P-224 and P-521 are in cczp_mod_recip.c. Inputs per modulus m: 0, m - 1, m, m * m - 1, one random
  * value below m * m, and t * m + (m - 1) with t chosen so that the low k + 1
  * units of t * m lie within m of 2^(64 (k + 1)); that makes the subtraction in
  * step 3 of HAC 14.42 borrow, which random inputs do with probability ~2^-62.

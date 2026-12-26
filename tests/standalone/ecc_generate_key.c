@@ -2,10 +2,10 @@
  * ccec_generate_key must return a fresh random private key on every call (it once
  * returned one hard-coded scalar whenever DEBUG was defined) and the key must work:
  * an ECDSA signature made with it verifies under its public key, and ECDH between
- * two generated keys agrees in both directions. P-256 and P-384.
+ * two generated keys agrees in both directions. P-224, P-256, P-384 and P-521.
  *
- * The signing step is done here with the library's field arithmetic because
- * ccec_sign is a stub; ccec_verify is checked against RFC 6979 in ecdsa_rfc6979.c.
+ * The signing step is done here with a fixed nonce, independently of ccec_sign.
+ * ccec_verify is checked against RFC 6979 in ecdsa_rfc6979.c.
  *
  * Build and run from the repository root (on an aarch64 host add -D__arm64__ so
  * cc_unit is 64-bit). Compile it with and without -DDEBUG; both must pass:
@@ -47,7 +47,7 @@ static size_t put_int(uint8_t* out, const uint8_t* x, size_t len) {
 	return 2 + pad + len;
 }
 
-/* ECDSA sign digest (shorter than the order) with private scalar d and nonce kk. */
+/* ECDSA sign digest with private scalar d and nonce kk. */
 static size_t sign(ccec_const_cp_t cp, const cc_unit* d, const cc_unit* kk, const uint8_t* digest, size_t digest_len, uint8_t* der) {
 	const cc_size n = ccec_cp_n(cp);
 	const size_t nb = ccn_sizeof_n(n);
@@ -62,7 +62,8 @@ static size_t sign(ccec_const_cp_t cp, const cc_unit* d, const cc_unit* kk, cons
 
 	cc_unit e[n], r[n], s[n], kinv[n], t[n];
 	memset(e, 0, sizeof e);
-	ccn_read_uint(n, e, digest_len, digest);
+	const size_t order_len = (ccn_bitlen(n, order) + 7) / 8; /* P-224: the leftmost bytes of the digest */
+	ccn_read_uint(n, e, digest_len < order_len ? digest_len : order_len, digest);
 
 	cc_unit px[2 * n], py[n], pz[n], tz[n];
 	memset(px, 0, sizeof px);
@@ -90,6 +91,12 @@ static size_t sign(ccec_const_cp_t cp, const cc_unit* d, const cc_unit* kk, cons
 	size_t body = put_int(der + 2, rb, nb);
 	body += put_int(der + 2 + body, sb, nb);
 	der[0] = 0x30;
+	if (body > 0x7f) { /* P-521 */
+		memmove(der + 3, der + 2, body);
+		der[1] = 0x81;
+		der[2] = (uint8_t)body;
+		return 3 + body;
+	}
 	der[1] = (uint8_t)body;
 	return 2 + body;
 }
@@ -130,14 +137,14 @@ static void check_curve(const char* name, ccec_const_cp_t cp) {
 	cc_unit nonce[n];
 	memset(nonce, 0, sizeof nonce);
 	nonce[0] = 0x1234567890abcdefULL & CCN_UNIT_MASK;
-	uint8_t sig[2 + 2 * (2 + 1 + 66)];
+	uint8_t sig[3 + 2 * (2 + 1 + 66)];
 	size_t sig_len = sign(cp, ccec_ctx_k(a), nonce, digest, sizeof digest, sig);
 	bool valid = false;
 	if (sig_len == 0 || ccec_verify(apub, sizeof digest, digest, sig_len, sig, &valid) != 0 || !valid)
 		fail(name, "signature made with the generated key does not verify");
 	uint8_t other[32];
 	memcpy(other, digest, sizeof other);
-	other[31] ^= 1;
+	other[0] ^= 1;
 	valid = true;
 	if (ccec_verify(apub, sizeof other, other, sig_len, sig, &valid) != 0 || valid)
 		fail(name, "signature verifies for a different digest");
@@ -189,42 +196,14 @@ static void check_rng_paths(const char* name, ccec_const_cp_t cp) {
 		fail(name, "the key has a zero private scalar");
 }
 
-static void check_unsupported(const char* name, ccec_const_cp_t cp) {
-	int err = 0;
-	ccec_full_ctx_decl_cp(cp, key);
-	if (ccec_generate_key(cp, ccrng(&err), key) == 0)
-		fail(name, "key generation on an unsupported curve returned success");
-	if (ccec_cp_prime_bitlen(ccec_ctx_cp(key)) != ccec_cp_prime_bitlen(cp))
-		fail(name, "the refused context does not record its curve");
-}
-
-static void check_supported(const char* name, ccec_const_cp_t cp) {
-	int err = 0;
-	ccec_full_ctx_decl_cp(cp, key);
-	const cc_size n = ccec_cp_n(cp);
-	if (ccec_generate_key(cp, ccrng(&err), key) != 0) {
-		fail(name, "key generation was refused on a supported curve");
-		return;
-	}
-	cc_unit any = 0;
-	for (cc_size i = 0; i < n; i++)
-		any |= ccec_ctx_k(key)[i];
-	if (any == 0 || ccn_cmp(n, ccec_ctx_k(key), ccec_cp_o(cp)) >= 0)
-		fail(name, "private scalar outside [1, order - 1]");
-}
-
 int main(void) {
 	alarm(120);
+	check_curve("P-224", ccec_cp_224());
 	check_curve("P-256", ccec_cp_256());
 	check_curve("P-384", ccec_cp_384());
+	check_curve("P-521", ccec_cp_521());
 	check_rng_paths("P-256", ccec_cp_256());
 	check_rng_paths("P-384", ccec_cp_384());
-	check_unsupported("P-521", ccec_cp_521());
-#if CCN_UNIT_SIZE == 8
-	check_unsupported("P-224", ccec_cp_224());
-#else
-	check_supported("P-224", ccec_cp_224()); /* the 32-bit P-224 constants are right, so the curve works */
-#endif
 	printf("%d failure(s)\n", failures);
 	return failures != 0;
 }
