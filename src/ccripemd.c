@@ -8,7 +8,7 @@
 #include <corecrypto/ccdigest_priv.h>
 #include <corecrypto/ccsha1.h>
 
-static void rmd128_compress(ccdigest_state_t state, unsigned long nblocks, const void *in) {
+static void rmd128_compress(ccdigest_state_t state, size_t nblocks, const void *in) {
 	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 
@@ -23,7 +23,7 @@ const struct ccdigest_info ccrmd128_ltc_di = {
     .final = ccdigest_final_64le,
 };
 
-static void rmd160_compress(ccdigest_state_t state, unsigned long nblocks, const void *in) {
+static void rmd160_compress(ccdigest_state_t state, size_t nblocks, const void *in) {
 	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 
@@ -38,7 +38,7 @@ const struct ccdigest_info ccrmd160_ltc_di = {
     .final = ccdigest_final_64le,
 };
 
-static void rmd256_compress(ccdigest_state_t state, unsigned long nblocks, const void *in) {
+static void rmd256_compress(ccdigest_state_t state, size_t nblocks, const void *in) {
 	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 
@@ -64,7 +64,7 @@ const struct ccdigest_info ccrmd256_ltc_di = {
     .final = ccdigest_final_64le,
 };
 
-static void rmd320_compress(ccdigest_state_t state, unsigned long nblocks, const void *in) {
+static void rmd320_compress(ccdigest_state_t state, size_t nblocks, const void *in) {
 	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 

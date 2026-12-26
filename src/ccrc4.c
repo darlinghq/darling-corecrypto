@@ -15,7 +15,7 @@ typedef struct eay_rc4_key_st
 	eay_RC4_INT data[256];
 } eay_RC4_KEY;
 
-static void eay_RC4(ccrc4_ctx *skey, unsigned long len, const void *in, void *out) {
+static void eay_RC4(ccrc4_ctx *skey, size_t len, const void *in, void *out) {
 	eay_RC4_KEY *key = (eay_RC4_KEY *)skey;
 	const uint8_t *source = in;
 	uint8_t *destination = out;
