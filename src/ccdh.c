@@ -31,6 +31,7 @@
 #include <corecrypto/private/dbn.h>
 #include <stdio.h>
 #include <string.h>
+#include <corecrypto/private/ccstubs.h>
 
 /* tries before key generation gives up; each try fails with probability < 1/2 */
 #define DH_KEYGEN_TRIES 100
@@ -290,11 +291,11 @@ int ccdh_compute_shared_secret(ccdh_full_ctx_t ctx, ccdh_pub_ctx_t pub, size_t *
 }
 
 cc_size ccder_decode_dhparam_n(const uint8_t *der, const uint8_t *der_end) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CC_STUB(0);
 }
 
 const uint8_t *ccder_decode_dhparams(ccdh_gp_t gp, const uint8_t *der, const uint8_t *der_end) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CC_STUB(NULL);
 }
 
 CC_CONST CC_NONNULL_TU((1))

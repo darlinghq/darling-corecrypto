@@ -4,6 +4,7 @@
 #include <corecrypto/private/dbn.h>
 #include <stdio.h>
 #include <string.h>
+#include <corecrypto/private/ccstubs.h>
 
 /*
  * Arbitrary-size integers on top of ccn.
@@ -709,7 +710,7 @@ int ccz_invmod(ccz *r, const ccz *s, const ccz *t)
 
 bool ccz_is_prime(const ccz *s, unsigned depth)
 {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CC_STUB(false);
 }
 
 void ccz_print(const ccz *s)

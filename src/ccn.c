@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <corecrypto/ccrng.h>
+#include <corecrypto/private/ccstubs.h>
 
 cc_size ccn_n(cc_size n, const cc_unit *s) {
     // Little-endian, so the leading 0 units go at the end.
@@ -635,5 +636,5 @@ int ccn_div_euclid(cc_size nq, cc_unit *q, cc_size nr, cc_unit *r, cc_size na, c
 };
 
 int ccn_div_use_recip(cc_size nq, cc_unit *q, cc_size nr, cc_unit *r, cc_size na, const cc_unit *a, cc_size nd, const cc_unit *d, const cc_unit *recip_d) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	CC_STUB_ERR();
 }
