@@ -8,6 +8,10 @@
 
 // Reference used is https://tools.ietf.org/html/rfc8017
 
+// Key arithmetic keeps its numbers on the stack. 16384 bits covers the largest
+// RSA size NIST SP 800-57 part 1 lists (15360) and needs only a few KiB.
+#define CCRSA_MAX_MODULUS_UNITS ccn_nof(16384)
+
 static int decode_rsa_pub_components(
 	const uint8_t *der, const uint8_t *der_end,
 	const uint8_t **out_mod_body, size_t *out_mod_len,
@@ -68,7 +72,7 @@ int ccrsa_import_pub(ccrsa_pub_ctx_t key, size_t inlen, const uint8_t *der) {
 
 	// The caller sizes the context and stores its capacity, in units, in ccrsa_ctx_n(key).
 	// Writing more than that would run past the allocation.
-	if (n > ccrsa_ctx_n(key))
+	if (n > ccrsa_ctx_n(key) || n > CCRSA_MAX_MODULUS_UNITS)
 		return CCERR_PARAMETER;
 
 	cc_unit mod[n];
@@ -94,7 +98,9 @@ cc_size ccder_decode_rsa_pub_n(const uint8_t *der, const uint8_t *der_end)
 	size_t exp_length = 0;
 	if (decode_rsa_pub_components(der, der_end, &mod_body, &mod_length, &exp_body, &exp_length) != CCERR_OK)
 		return 0;
-	return ccn_nof_size(mod_length);
+	// 0 is the error return: callers size the key context, possibly on the stack, from this.
+	const cc_size n = ccn_nof_size(mod_length);
+	return n > CCRSA_MAX_MODULUS_UNITS ? 0 : n;
 }
 
 int ccrsa_pub_crypt(ccrsa_pub_ctx_t key, cc_unit* out, const cc_unit* in) {
@@ -239,6 +245,9 @@ int ccrsa_init_pub(ccrsa_pub_ctx_t key, const cc_unit* modulus, const cc_unit* e
 	const cc_size mod_n = ccrsa_ctx_n(key);
 	cczp_t zp = ccrsa_ctx_zm(key);
 
+	if (mod_n > CCRSA_MAX_MODULUS_UNITS)
+		return CCERR_PARAMETER;
+
 	// copy the modulus
 	memcpy(ccrsa_ctx_m(key), modulus, ccn_sizeof_n(mod_n));
 
@@ -277,7 +286,12 @@ cc_size ccder_decode_rsa_pub_x509_n(const uint8_t *der, const uint8_t *der_end) 
 	if (mod_body == NULL)
 		return 0;
 
-	return ccn_nof_size(mod_length);
+	// The limit is on the number, without the zero octet DER puts before a set top bit.
+	size_t significant = mod_length;
+	for (size_t i = 0; i < mod_length && mod_body[i] == 0; i++)
+		significant--;
+	const cc_size n = ccn_nof_size(significant);
+	return n > CCRSA_MAX_MODULUS_UNITS ? 0 : n;
 };
 
 size_t ccder_encode_rsa_priv_size(const ccrsa_full_ctx_t key)
