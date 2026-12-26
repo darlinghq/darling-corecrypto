@@ -132,3 +132,14 @@ else()
 endif()
 
 add_test(NAME ec_public_key_validation COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_ec_public_key_validation>)
+
+# RC4 keystream KATs from RFC 6229.
+if (DARLING)
+	add_darling_executable(test_ccrc4 standalone/ccrc4_vectors.c)
+	install(TARGETS test_ccrc4 DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_ccrc4 standalone/ccrc4_vectors.c)
+	target_link_libraries(test_ccrc4 PRIVATE corecrypto)
+endif()
+
+add_test(NAME ccrc4_vectors COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_ccrc4>)
