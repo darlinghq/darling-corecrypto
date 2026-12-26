@@ -81,9 +81,7 @@ int ccrsa_import_pub(ccrsa_pub_ctx_t key, size_t inlen, const uint8_t *der) {
 		return CCERR_PARAMETER;
 
 	ccrsa_ctx_n(key) = n;
-	ccrsa_init_pub(key, mod, exp);
-
-	return CCERR_OK;
+	return ccrsa_init_pub(key, mod, exp);
 };
 
 cc_size ccder_decode_rsa_pub_n(const uint8_t *der, const uint8_t *der_end)
@@ -248,9 +246,7 @@ int ccrsa_init_pub(ccrsa_pub_ctx_t key, const cc_unit* modulus, const cc_unit* e
 	// initialize the ZP structure
 	// this will attach an implementation of `mod_prime` to the ZP structure
 	// and also calculate the reciprocal of the modulus and place it in the ZP structure
-	cczp_init(zp);
-
-	return CCERR_OK;
+	return cczp_init(zp);
 }
 
 int
