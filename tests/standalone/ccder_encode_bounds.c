@@ -5,11 +5,8 @@
  * write on either side; a refused buffer must be unchanged and a made encoding must be the one the
  * ccder_sizeof_ function predicts.
  *
- * Build and run from the repository root (on an aarch64 host add -D__arm64__ so cc_unit is 64-bit):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/ccder_encode_bounds.c \
- *     -o /tmp/ccder_encode_bounds && /tmp/ccder_encode_bounds
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ccder_encode_bounds
  */
 #include <corecrypto/ccder.h>
 #include <corecrypto/ccn.h>

@@ -11,14 +11,8 @@
  * directly so the compiler (and UBSan's function check) sees any mismatch with
  * the header, and a wrong argument order shows up as a failing vector.
  *
- * Direct build from the repository root (aarch64 host: add -D__arm64__):
- *   clang -fsanitize=address,undefined -fno-sanitize=alignment -fno-sanitize-recover=all -w \
- *     -Iinclude $(find src/pqc -type d | sed 's/^/-I/') \
- *     $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt | grep 'src/' | tr -d '\t ' | sort -u) \
- *     $(find src/pqc -name '*.c') tests/standalone/ccchacha20poly1305.c \
- *     -o /tmp/ccchacha20poly1305 && /tmp/ccchacha20poly1305
- * (-fno-sanitize=alignment: cchmac, which the library sources pull in, has a
- * misaligned access of its own, darlinghq/darling-corecrypto#27.)
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh ccchacha20poly1305
  */
 #include <stdint.h>
 #include <stdlib.h>

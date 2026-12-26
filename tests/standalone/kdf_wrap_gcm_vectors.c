@@ -36,12 +36,9 @@
  * failed unwrap reports length 0 was observed on macOS 26.7.3 through
  * CCSymmetricKeyUnwrap, which returns the length this function leaves.
  *
- * Build and run from the repository root on an x86_64 host (on an aarch64
- * Linux host add -D__arm64__ so cc_unit is 64-bit):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | tr -d '\t ' | sort -u) tests/standalone/kdf_wrap_gcm_vectors.c \
- *     -o /tmp/kdf_wrap_gcm_vectors && /tmp/kdf_wrap_gcm_vectors
+ * Build and run from the repository root (the alignment check is off because of
+ * cchmac's misaligned access, darlinghq/darling-corecrypto#27):
+ *   CFLAGS=-fno-sanitize=alignment tests/standalone/build.sh kdf_wrap_gcm_vectors
  */
 #include <corecrypto/ccaes.h>
 #include <corecrypto/cchkdf.h>

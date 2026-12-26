@@ -35,13 +35,8 @@
  *   behaviour on invalid padding was observed on macOS 10.14.4 and 26.7.3
  *   (see the QUIRK comment in src/ccpad.c).
  *
- * Build and run from the repository root (on an aarch64 Linux host add
- * -D__arm64__ so cc_unit is 64-bit; add -m32 for 32-bit units; ccmd4.c is left
- * out because it does not build for 32-bit Linux):
- *   clang -fsanitize=address,undefined -fno-sanitize-recover=all -w \
- *     -Iinclude $(sed -n '/set(corecrypto_sources/,/^)/p' CMakeLists.txt \
- *     | grep 'src/' | grep -v ccmd4 | tr -d '\t ' | sort -u) tests/standalone/dh_modexp_pkcs7.c \
- *     -o /tmp/dh_modexp_pkcs7 && /tmp/dh_modexp_pkcs7
+ * Build and run from the repository root:
+ *   tests/standalone/build.sh dh_modexp_pkcs7
  */
 #include <corecrypto/ccaes.h>
 #include <corecrypto/ccdh.h>
