@@ -1,3 +1,8 @@
+# CMake 4 needs this for a standalone build. Darling sets its own policies.
+if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+	cmake_minimum_required(VERSION 3.13)
+endif()
+
 project(darling-corecrypto)
 
 add_compile_options(
