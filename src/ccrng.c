@@ -30,7 +30,9 @@ int ccrng_uniform(struct ccrng_state *rng, uint64_t bound, uint64_t *rand) {
 	// between 0 and the upper bound, but i wouldn't say the number it generates has been "uniformly generated"
 
 	uint64_t tmp = 0;
-	ccrng_generate(rng, sizeof(tmp), &tmp);
+	const int status = ccrng_generate(rng, sizeof(tmp), &tmp);
+	if (status != 0)
+		return status;
 	*rand = tmp % bound;
 	return 0;
 };

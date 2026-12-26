@@ -1,4 +1,5 @@
 #include <corecrypto/ccrng_system.h>
+#include <corecrypto/cc_error.h>
 #include <stdio.h>
 
 static int getrandom_entropy(struct ccrng_state* rng, size_t count, void* out);
@@ -17,7 +18,16 @@ void ccrng_system_done(struct ccrng_system_state* rng)
 
 static int getrandom_entropy(struct ccrng_state* rng, size_t count, void* out)
 {
-	getentropy(out, count);
+	uint8_t* p = out;
+
+	while (count > 0) {
+		// getentropy(2) takes at most 256 bytes a call.
+		const size_t chunk = count < 256 ? count : 256;
+		if (getentropy(p, chunk) != 0)
+			return CCERR_DEVICE;
+		p += chunk;
+		count -= chunk;
+	}
 	return 0;
 }
 
