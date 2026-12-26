@@ -20,20 +20,24 @@ used for these implementations.
 
 ## Testing
 
-Setting the `ENABLE_TESTS` CMake option to ON as shown below will build CoreCrypto and the test suite
- for your native host instead of Darling. It has only been tested on Ubuntu 18.04 and OSX 10.14.
+The `ENABLE_TESTS` CMake option builds the tests. They need the `tests/ctest` submodule, and a `python` command with the [`cryptography`](https://pypi.org/project/cryptography/) module, which generates some of the test data.
 
-We use Python (either 2 or 3) with the [`cryptography`](https://pypi.org/project/cryptography/) module to generate some of our test data, so make sure you have those installed before building.
+To test on your Linux or macOS host, without Darling:
 
+```sh
+git submodule update --init
+cmake -S . -B build -DENABLE_TESTS=ON
+cmake --build build
+(cd build && ctest --output-on-failure)
+build/tests/test_corecrypto
 ```
-$ mkdir build
-$ cd build
-$ cmake -DENABLE_TESTS=ON ..
-$ make
-$ ctest --output-on-failure   # PQC KATs and FIPS 202 backend tests
-$ sudo make install
-$ make lkm
-$ sudo make lkm_install
-$ darling shell
-$ /usr/libexec/test_corecrypto
+
+`ctest` runs the post-quantum and FIPS 202 known-answer tests. `test_corecrypto` has the other tests and isn't registered with CTest, so run it yourself. Nothing here is installed into Darling.
+
+To test inside Darling, configure the [Darling build](https://docs.darlinghq.org/build-instructions.html) with `-DENABLE_TESTS=ON`. After installing, the programs are in `/usr/libexec`:
+
+```sh
+darling shell /usr/libexec/test_corecrypto
+darling shell /usr/libexec/test_pqc_vectors
+darling shell /usr/libexec/test_fips202
 ```
