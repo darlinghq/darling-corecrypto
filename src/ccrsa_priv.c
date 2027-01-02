@@ -4,25 +4,6 @@
 #include <corecrypto/ccder.h>
 #include <string.h>
 
-int ccrsa_oaep_encode_parameter(const struct ccdigest_info* di,
-                                struct ccrng_state *rng,
-                                size_t r_size, cc_unit *r,
-                                size_t message_len, const uint8_t *message,
-                                size_t parameter_data_len, const uint8_t *parameter_data)
-{
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-}
-
-int ccrsa_oaep_decode_parameter(const struct ccdigest_info* di,
-                                size_t *r_len, uint8_t *r,
-                                size_t s_size, cc_unit *s,
-                                size_t parameter_data_len, const uint8_t *parameter_data)
-{
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-}
-
 int ccrsa_encrypt_eme_pkcs1v15(ccrsa_pub_ctx_t key,
                            struct ccrng_state *rng,
                            size_t *r_size, uint8_t *r,
@@ -150,18 +131,3 @@ int ccrsa_emsa_pss_decode(const struct ccdigest_info* di1, const struct ccdigest
 	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 	return -1;
 };
-
-int ccrsa_eme_pkcs1v15_encode(struct ccrng_state *rng,
-		size_t r_size, cc_unit *r, size_t s_size,
-		const uint8_t *s)
-{
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-}
-
-int ccrsa_eme_pkcs1v15_decode(size_t *r_size, uint8_t *r,
-		size_t s_size, cc_unit *s)
-{
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-}

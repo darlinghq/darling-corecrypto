@@ -44,6 +44,7 @@ set(corecrypto_sources
 		src/cczp.c
 		src/ccsha1.c
 		src/ccrsa.c
+		src/ccrsa_eme.c
 		src/ccrng.c
 		src/ccrng_system.c
 		src/ccrc4.c

@@ -143,3 +143,15 @@ else()
 endif()
 
 add_test(NAME ccrc4_vectors COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_ccrc4>)
+
+# RSA encryption encodings (RFC 8017) against encoded messages made by OpenSSL.
+if (DARLING)
+	add_darling_executable(test_rsa_eme standalone/rsa_eme_vectors.c)
+	install(TARGETS test_rsa_eme DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_rsa_eme standalone/rsa_eme_vectors.c)
+	target_link_libraries(test_rsa_eme PRIVATE corecrypto)
+endif()
+
+add_test(NAME rsa_eme_vectors COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_rsa_eme>
+	${TEST_ROOT}${CMAKE_CURRENT_SOURCE_DIR}/vectors/openssl/rsa_eme.txt)
